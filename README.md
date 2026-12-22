@@ -2,9 +2,9 @@
 
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 
-It is one page of slow, white fog. An empty letter is open when you arrive. Words surface as you type them.
-Hold the button and the fog gathers, then the words turn to ink and drift away. A tap or the keyboard works too,
-and asks once first.
+It is one white page with two friends and a cat on a bench, drawn in pencil. An empty letter is open when you
+arrive, and the friends lean closer while you write. Hold the button to colour it in, and the words blow away as dust
+and leaves. A tap or the keyboard works too, and asks once first.
 
 ## Run it
 
@@ -19,8 +19,8 @@ bun run dev        # http://localhost:3000
 | --- | --- |
 | `bun run build` | Builds the static site into `out/` |
 | `bun run preview` | Serves `out/` on http://127.0.0.1:4173 |
-| `bun run test` | Unit tests for the letter's state and the light |
-| `bun run test:e2e` | Browser tests against `out/`, so build first. The `fog` project needs a graphics card |
+| `bun run test` | Unit tests for the letter's state |
+| `bun run test:e2e` | Browser tests against `out/`, so build first. |
 | `bun run lint`, `bun run typecheck` | Static checks |
 
 Use `bun run test`, not `bun test`: the bare command also picks up the Playwright files.
@@ -32,29 +32,30 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 
 - `src/features/unsent/model` holds the Zustand store. Every action names the stage it may run from.
 - `src/features/unsent/components` holds the page and its three states: `letter`, `release-screen`, `closing`.
-- `fog-backdrop` sits behind every page. There is one fog for the whole visit, so changing page never resets it.
-- `src/features/unsent/effects` holds the fog, the picture of the letter, the light, the puffs and the wind.
+- `src/features/unsent/effects` holds the picture of the letter and the drawn scene.
+- `src/components/about-text` is the privacy and support text. It opens in a sheet over the letter, and is also a page
+  of its own for direct links and for browsers without JavaScript.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
 - `src/app/(entry)` is `/`, which sends people to `/th/` or `/en/`. `src/app/[lang]` is everything else.
 
-### The fog
+### The scene
 
-`effects/fog` is a small fluid simulation in WebGL. It breathes once every nine seconds, parts under a finger,
-flows while someone writes and settles when they pause. Its colour follows the visitor's own clock.
+`effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` the
+two people and the cat, `leaves` the leaves and `scatter` the release. `scene` runs the clock: about 20 drawings a
+second at rest, more only while something moves. The layout decides where the bench goes, and leaves it out when a
+phone's keyboard needs the room. With reduced motion the scene is drawn once and stays still.
 
-Without a graphics card, or if the device cannot keep up, a still gradient takes its place. With reduced motion
-the fog is drawn once and stays still.
+### A long letter
+
+A short letter sits in the middle and grows both ways. When it outgrows its space it is written a little smaller and
+scrolls, and older lines fade towards the top. They come back when someone scrolls up.
 
 ### Letting go
 
 When a letter is released, `letter-picture` draws the words that are on screen onto a canvas, and the text is
-cleared from state in the same step. The fog receives that picture, never the text. It pours the words in as ink
-after a third of a second and wipes the picture. Without the fog, the picture fades where it is and is dropped.
-
-### The wind
-
-`effects/wind` makes the sound from noise in the browser. Nothing is downloaded, and it is off until someone
-turns it on.
+cleared from state in the same step. The scene receives that picture, never the text. It reads where there is ink,
+turns it into dust and leaves, and wipes the picture after about a second. Without the scene, or with reduced motion,
+the picture fades where it is and is dropped.
 
 ## Privacy
 
@@ -72,4 +73,4 @@ Upload `out/` to any static host. Set `NEXT_PUBLIC_SITE_URL` when building so sh
 
 ## Fonts
 
-Anuphan, under the SIL Open Font License. The licence is in `src/fonts`.
+Mali and Anuphan, both under the SIL Open Font License. The licences are in `src/fonts`.

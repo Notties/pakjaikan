@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PrivacyText, SupportText } from "@/components/about-text";
+import { LanguageLink } from "@/components/language-link";
 import { SiteHeader } from "@/components/site-header";
 import { getDictionary, isLang } from "@/i18n";
 import { languageAlternates } from "@/lib/site";
@@ -21,48 +23,23 @@ export default async function PrivacyPage({
 }: PageProps<"/[lang]/privacy">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const dict = getDictionary(lang);
-  const { privacy } = dict;
-  const { support } = privacy;
+  const { privacy, support } = getDictionary(lang);
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader
-        lang={lang}
-        dict={dict}
-        path="privacy/"
-        homeLink
-      />
-      <main className="prose">
-        <h1 className="heading prose-title">{privacy.heading}</h1>
-        {privacy.sections.map((section) => (
-          <section key={section.heading}>
-            <h2>{section.heading}</h2>
-            {section.body.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </section>
-        ))}
-        <section id="support" className="support">
-          <h2>{support.heading}</h2>
-          <p>{support.body}</p>
-          <p>
-            {support.callBefore}
-            <a href="tel:1323">1323</a>
-            {support.callAfter}
-          </p>
-          <p>
-            {support.elsewhereBefore}
-            <a href="https://findahelpline.com/" rel="noreferrer">
-              findahelpline.com
-            </a>
-            {support.elsewhereAfter}
-          </p>
+    <>
+      <SiteHeader home={`/${lang}/`} />
+      <main className="about prose">
+        <h1 className="heading">{privacy.heading}</h1>
+        <PrivacyText text={privacy} />
+        <section id="support">
+          <h2 className="heading">{support.heading}</h2>
+          <SupportText text={support} />
         </section>
-        <Link href={`/${lang}/`} className="button-small prose-back">
-          {privacy.back}
-        </Link>
+        <nav className="about-links">
+          <Link href={`/${lang}/`}>{privacy.back}</Link>
+          <LanguageLink lang={lang} path="privacy/" />
+        </nav>
       </main>
-    </div>
+    </>
   );
 }

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: { images: ["/og-en.jpg"] },
 };
 
-export const viewport: Viewport = { themeColor: "#EEF3F5" };
+export const viewport: Viewport = { themeColor: "#FFFFFF" };
 
 export default function EntryLayout({ children }: LayoutProps<"/">) {
   return (

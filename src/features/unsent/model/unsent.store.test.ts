@@ -12,6 +12,9 @@ import {
 const LETTER = "A fictional letter\nจดหมายสมมติ 💌";
 const PICTURE: LetterPicture = {
   canvas: {} as HTMLCanvasElement,
+  ratio: 1,
+  top: 0,
+  height: 0,
   opacity: 0.55,
 };
 

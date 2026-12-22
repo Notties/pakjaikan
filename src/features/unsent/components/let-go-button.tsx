@@ -1,15 +1,30 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { PencilLine } from "@/components/pencil-line";
 import type { Dictionary } from "@/i18n/dictionary";
 import { clamp } from "../effects/math";
-import { prefersReducedMotion } from "../effects/motion";
+import { steady } from "../effects/scene/pencil";
 
 /** Seconds to hold before the letter goes, and to settle back after lifting. */
-const HOLD = 1.35;
+const HOLD = 1.5;
 const SETTLE = 0.45;
 /** Milliseconds. A shorter press is a tap, which asks instead. */
 const TAP = 320;
 /** A second tap sooner than this is a double tap, not an answer. */
 const DOUBLE_TAP = 450;
+
+/** Up and down strokes from left to right, as someone would colour it in. */
+function scribble(gap: number, slant: number) {
+  let path = "";
+  for (let x = -slant; x < 200 + slant; x += gap) {
+    const at = x + (steady(x * 2.7) - 0.5) * 3;
+    path += `${path ? "L" : "M"}${at.toFixed(1)} 58L${(at + slant).toFixed(1)} 2`;
+  }
+  return path;
+}
+const STROKES = [
+  { path: scribble(6.5, 27), color: "#b7d79c", width: 7 },
+  { path: scribble(9, 27), color: "#8fbf74", width: 3 },
+];
 
 /** Android only: iPhones do not let a web page vibrate. */
 function buzz(milliseconds: number) {
@@ -26,7 +41,7 @@ interface Props {
   asking: boolean;
   onAsk: () => void;
   /** Runs on every frame of a hold, with how far it has come from 0 to 1. */
-  onHold: (amount: number, button: DOMRect) => void;
+  onHold: (amount: number) => void;
   onHoldingChange: (holding: boolean) => void;
   onRelease: () => void;
 }
@@ -42,8 +57,7 @@ export function LetGoButton({
   onRelease,
 }: Props) {
   const [holding, setHolding] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const fill = useRef<HTMLElement>(null);
+  const fill = useRef<SVGSVGElement>(null);
   const hold = useRef({
     down: false,
     amount: 0,
@@ -57,15 +71,6 @@ export function LetGoButton({
 
   useEffect(() => {
     const { current } = hold;
-    // Drawn once, too faint to see, so the first press does not wait for it.
-    if (!prefersReducedMotion())
-      fill.current?.animate(
-        [
-          { opacity: 0.01, transform: "scale(0.2)" },
-          { opacity: 0.01, transform: "scale(1)" },
-        ],
-        400,
-      );
     return () => cancelAnimationFrame(current.frame);
   }, []);
 
@@ -81,14 +86,12 @@ export function LetGoButton({
       const dt = clamp((now - state.last) / 1000, 0, 0.05);
       state.last = now;
       state.amount = clamp(state.amount + (state.down ? dt / HOLD : -dt / SETTLE));
-      if (fill.current)
-        fill.current.style.transform = `scale(${state.amount})`;
-      if (button.current)
-        onHold(state.amount, button.current.getBoundingClientRect());
+      fill.current?.style.setProperty("--rest", `${1 - state.amount}`);
+      onHold(state.amount);
 
       if (state.down && now > state.nextBuzz) {
-        state.nextBuzz = now + 130 - 50 * state.amount;
-        buzz(3 + state.amount ** 2 * 15);
+        state.nextBuzz = now + 160;
+        buzz(2 + state.amount ** 2 * 9);
       }
       if (state.amount >= 1) {
         buzz(32);
@@ -136,9 +139,8 @@ export function LetGoButton({
 
   return (
     <button
-      ref={button}
       type="button"
-      className="button-soft let-go"
+      className="button let-go"
       data-held={holding || undefined}
       disabled={disabled}
       onPointerDown={press}
@@ -147,10 +149,25 @@ export function LetGoButton({
       onContextMenu={(event) => event.preventDefault()}
       onClick={click}
     >
-      {holding ? text.holding : asking ? text.confirm : text.release}
-      <span className="let-go-fill" aria-hidden="true">
-        <i ref={fill} />
-      </span>
+      <svg
+        ref={fill}
+        className="scribble"
+        viewBox="0 0 200 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {STROKES.map(({ path, color, width }) => (
+          <path
+            key={color}
+            d={path}
+            pathLength={1}
+            stroke={color}
+            strokeWidth={width}
+          />
+        ))}
+      </svg>
+      <span>{holding ? text.holding : asking ? text.confirm : text.release}</span>
+      <PencilLine />
     </button>
   );
 }

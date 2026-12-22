@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Dictionary } from "@/i18n/dictionary";
-import { getFog } from "../effects/fog/fog";
 import { prefersReducedMotion } from "../effects/motion";
+import { getScene } from "../effects/scene/scene";
 import { useUnsent } from "../model/unsent.store";
 
 /** Milliseconds. Keep in step with `.fading-letter` in globals.css. */
@@ -9,16 +9,13 @@ const FADE = 1400;
 const NOTHING_TO_SHOW = 500;
 
 interface Props {
-  dict: Dictionary;
-  /** The letter has gone. `skipped` when someone did not want to wait. */
-  onDone: (skipped: boolean) => void;
+  text: Dictionary["releasing"];
+  onDone: () => void;
 }
 
-export function ReleaseScreen({ dict, onDone }: Props) {
+export function ReleaseScreen({ text, onDone }: Props) {
   const picture = useUnsent((state) => state.picture);
   const host = useRef<HTMLDivElement>(null);
-  // With reduced motion or no fog, the words fade where they are.
-  const [flows] = useState(() => !prefersReducedMotion() && getFog() !== null);
   const done = useRef(onDone);
 
   useEffect(() => {
@@ -26,38 +23,36 @@ export function ReleaseScreen({ dict, onDone }: Props) {
   }, [onDone]);
 
   useEffect(() => {
-    const finish = () => done.current(false);
-    const fog = getFog();
-    if (picture && flows && fog) return fog.release(picture, finish);
+    const finish = () => done.current();
+    const scene = getScene();
+    if (picture && scene && !prefersReducedMotion())
+      return scene.release(picture, finish);
 
-    if (picture) host.current?.append(picture.canvas);
+    // Without the scene, or with reduced motion, the words fade where they are.
+    if (picture) {
+      host.current?.style.setProperty("--from", `${picture.opacity}`);
+      host.current?.append(picture.canvas);
+    }
     const timer = setTimeout(finish, picture ? FADE : NOTHING_TO_SHOW);
     return () => {
       clearTimeout(timer);
       picture?.canvas.remove();
     };
-  }, [picture, flows]);
+  }, [picture]);
 
   return (
     <>
       <p data-arrive tabIndex={-1} role="status" className="sr-only">
-        {dict.releasing.status}
+        {text.status}
       </p>
-      {picture && !flows && (
-        <div
-          ref={host}
-          aria-hidden="true"
-          data-testid="fading-letter"
-          className="fading-letter"
-          style={{ opacity: picture.opacity }}
-        />
-      )}
-      <button
-        type="button"
-        className="button-small skip"
-        onClick={() => onDone(true)}
-      >
-        {dict.releasing.skip}
+      <div
+        ref={host}
+        className="fading-letter"
+        aria-hidden="true"
+        data-testid="fading-letter"
+      />
+      <button type="button" className="button-small skip" onClick={onDone}>
+        {text.skip}
       </button>
     </>
   );

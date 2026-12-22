@@ -1,8 +1,9 @@
 import type { LetterPicture } from "../model/unsent.store";
+import { clamp } from "./math";
 
 const MAX_PIXEL_RATIO = 2;
-/** How far a long letter fades at the edge of its field, in pixels. */
-const FADE = 64;
+/** How far a long letter fades at the edges of its field, in pixels. */
+const FADE = { top: 26, topWhileWriting: 150, bottom: 50 };
 
 interface Row {
   text: string;
@@ -15,11 +16,15 @@ interface Row {
  * A text field cannot say where its own words are, so a hidden copy is laid
  * out in the same place, measured, and removed before the browser paints.
  */
-function measure<T>(field: HTMLTextAreaElement, read: (text: Text) => T) {
+function measure<T>(
+  field: HTMLTextAreaElement,
+  css: string,
+  read: (text: Text) => T,
+) {
   const copy = document.createElement("div");
   copy.className = field.className;
   copy.setAttribute("aria-hidden", "true");
-  copy.style.cssText = `position:absolute;inset:${-field.scrollTop}px auto auto 0;width:${field.clientWidth}px;height:auto;padding-top:${getComputedStyle(field).paddingTop};mask:none;visibility:hidden`;
+  copy.style.cssText = `position:absolute;left:0;width:${field.clientWidth}px;height:auto;mask:none;visibility:hidden;${css}`;
   const text = document.createTextNode(field.value);
   copy.append(text);
   field.after(copy);
@@ -30,9 +35,9 @@ function measure<T>(field: HTMLTextAreaElement, read: (text: Text) => T) {
   }
 }
 
-/** How tall the writing is, without the space above it. */
+/** How tall the writing would be at its usual size. */
 export const writingHeight = (field: HTMLTextAreaElement) =>
-  measure(field, (text) => {
+  measure(field, "top:0;padding:0", (text) => {
     // An empty letter still has the line the caret waits on.
     if (!text.data || text.data.endsWith("\n")) text.appendData("x");
     const range = document.createRange();
@@ -40,26 +45,18 @@ export const writingHeight = (field: HTMLTextAreaElement) =>
     return range.getBoundingClientRect().height;
   });
 
-/** Where some characters are on screen, if they can be seen. */
-export function whereIs(field: HTMLTextAreaElement, from: number, to: number) {
-  const view = field.getBoundingClientRect();
-  return measure(field, (text) => {
-    const range = document.createRange();
-    range.setStart(text, from);
-    range.setEnd(text, to);
-    return [...range.getClientRects()].filter(
-      (box) => box.width > 1 && box.top > view.top - 4 && box.bottom < view.bottom + 4,
-    );
-  });
-}
-
-/** How much of a long letter's top and bottom should melt into the fog. */
+/**
+ * How much of a long letter's top and bottom should fade. Older lines fade the
+ * most at the end of the letter, and come back when someone scrolls up.
+ */
 export function fadingEdges(field: HTMLTextAreaElement) {
   const above = field.scrollTop;
-  const below = field.scrollHeight - field.clientHeight - above;
+  const below = Math.max(0, field.scrollHeight - field.clientHeight - above);
+  const furthest = Math.min(FADE.topWhileWriting, field.clientHeight * 0.55);
+  const writing = clamp(1 - below / 120);
   return {
-    top: Math.min(FADE, above),
-    bottom: Math.min(FADE, Math.max(0, below - 2)),
+    top: Math.min(FADE.top + (furthest - FADE.top) * writing, above * 1.6),
+    bottom: clamp(below - 10, 0, FADE.bottom),
   };
 }
 
@@ -79,13 +76,14 @@ function firstVisible(text: Text, range: Range, top: number) {
 
 function visibleRows(field: HTMLTextAreaElement) {
   const view = field.getBoundingClientRect();
-  return measure(field, (text) => {
+  const { font, paddingTop } = getComputedStyle(field);
+  const place = `top:${-field.scrollTop}px;padding-top:${paddingTop};font:${font}`;
+  return measure(field, place, (text) => {
     const rows: Row[] = [];
     const range = document.createRange();
     const letters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-    // Starts at a line break, so no letter is cut in half.
-    const first = firstVisible(text, range, view.top + 2);
-    const start = text.data.lastIndexOf("\n", first) + 1;
+    // Starts a little early, out of sight, so no visible letter is cut in half.
+    const start = Math.max(0, firstVisible(text, range, view.top + 2) - 32);
     for (const { segment, index: at } of letters.segment(text.data.slice(start))) {
       const index = start + at;
       range.setStart(text, index);
@@ -135,33 +133,23 @@ export function pictureLetter(
 ): LetterPicture | null {
   try {
     const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
 
-    // Holding the button has nudged the letter. Measure it at rest, and draw
-    // it nudged.
     const style = getComputedStyle(field);
-    const nudge = new DOMMatrix(style.transform);
-    const opacity = Number(style.opacity);
-    field.style.transform = "none";
     const view = field.getBoundingClientRect();
     const edges = fadingEdges(field);
-    const middleX = view.left + view.width / 2;
-    const middleY = view.top + view.height / 2;
 
     ctx.scale(ratio, ratio);
-    ctx.translate(middleX, middleY);
-    ctx.transform(nudge.a, nudge.b, nudge.c, nudge.d, nudge.e, nudge.f);
-    ctx.translate(-middleX, -middleY);
     ctx.beginPath();
     ctx.rect(0, view.top, width, view.height);
     ctx.clip();
 
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = style.color;
     for (const row of visibleRows(field)) {
       const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } =
         ctx.measureText(row.text);
@@ -171,7 +159,13 @@ export function pictureLetter(
     ctx.globalCompositeOperation = "destination-out";
     eraseEdge(ctx, width, view.top, view.top + edges.top);
     eraseEdge(ctx, width, view.bottom, view.bottom - edges.bottom);
-    return { canvas, opacity };
+    return {
+      canvas,
+      ratio,
+      top: view.top,
+      height: view.height,
+      opacity: Number(style.opacity),
+    };
   } catch {
     return null;
   }

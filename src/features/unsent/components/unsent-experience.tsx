@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PrivacyText, SupportText } from "@/components/about-text";
+import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
-import { SiteHeader } from "@/components/site-header";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
 import { Letter } from "./letter";
+import { QuietLinks, type SheetName } from "./quiet-links";
 import { ReleaseScreen } from "./release-screen";
+import { SceneCanvas } from "./scene-canvas";
+import { Sheet } from "./sheet";
 
 /** Milliseconds after the last key before the rest of the page comes back. */
-const QUIET = 1800;
+const QUIET = 2000;
 
 interface Props {
   lang: Lang;
@@ -22,7 +26,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   const stage = useUnsent((state) => state.stage);
   const { finishRelease } = useUnsent.getState();
   const [quiet, setQuiet] = useState(false);
-  const [skipped, setSkipped] = useState(false);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
   const main = useRef<HTMLElement>(null);
   const shownStage = useRef(stage);
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -45,31 +49,38 @@ export function UnsentExperience({ lang, dict }: Props) {
     calm.current = setTimeout(() => setQuiet(false), QUIET);
   };
 
+  const links = <QuietLinks lang={lang} text={dict.links} onOpen={setSheet} />;
+
   return (
-    <div className="page" data-quiet={quiet || undefined}>
-      <SiteHeader
-        lang={lang}
-        dict={dict}
-        away={stage === "releasing"}
-      />
-      <main ref={main} className="page-main">
-        <h1 className="sr-only">{dict.letter.heading}</h1>
-        {stage === "writing" && (
-          <Letter lang={lang} dict={dict} onWrite={hush} />
-        )}
-        {stage === "releasing" && (
-          <ReleaseScreen
-            dict={dict}
-            onDone={(wasSkipped) => {
-              setSkipped(wasSkipped);
-              finishRelease();
-            }}
-          />
-        )}
-        {stage === "closing" && (
-          <Closing lang={lang} dict={dict} unhurried={!skipped} />
-        )}
-      </main>
-    </div>
+    <>
+      <div className="page" data-quiet={quiet || undefined}>
+        <SiteHeader />
+        <main ref={main} className="page-main">
+          <h1 className="sr-only">{dict.letter.heading}</h1>
+          <SceneCanvas />
+          {stage === "writing" && (
+            <Letter text={dict.letter} links={links} onWrite={hush} />
+          )}
+          {stage === "releasing" && (
+            <ReleaseScreen text={dict.releasing} onDone={finishRelease} />
+          )}
+          {stage === "closing" && <Closing text={dict.closing} links={links} />}
+        </main>
+      </div>
+      {sheet && (
+        <Sheet
+          key={sheet}
+          title={dict[sheet].heading}
+          close={dict.closeSheet}
+          onClosed={() => setSheet(null)}
+        >
+          {sheet === "privacy" ? (
+            <PrivacyText text={dict.privacy} />
+          ) : (
+            <SupportText text={dict.support} />
+          )}
+        </Sheet>
+      )}
+    </>
   );
 }

@@ -1,24 +1,22 @@
 import { useEffect, useState } from "react";
-import type { Dictionary } from "@/i18n/dictionary";
 import { prefersReducedMotion } from "../effects/motion";
 
-const EVERY = 9000;
-const FADE = 1350;
+const EVERY = 12_000;
+const FADE = 1450;
 
 /** An empty page asks something different every few seconds. */
 export function Invitation({
   id,
   waiting,
-  text,
+  invitations,
 }: {
   id: string;
   /** Nobody has started to write yet. */
   waiting: boolean;
-  text: Dictionary["letter"];
+  invitations: string[];
 }) {
   const [index, setIndex] = useState(0);
   const [away, setAway] = useState(false);
-  const { invitations, here } = text;
 
   useEffect(() => {
     if (!waiting || prefersReducedMotion()) return;
@@ -39,11 +37,13 @@ export function Invitation({
   }, [waiting]);
 
   return (
-    <div id={id} className="letter-text invitation">
-      <p className="asks" data-away={away || undefined}>
-        {invitations[index % invitations.length]}
+    <div className="letter-text invitation">
+      <p>
+        <span id={id} data-away={away || undefined}>
+          {invitations[index % invitations.length]}
+        </span>
+        <i aria-hidden="true" />
       </p>
-      <p className="here">{here}</p>
     </div>
   );
 }

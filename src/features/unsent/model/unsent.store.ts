@@ -5,6 +5,11 @@ export type Stage = "writing" | "releasing" | "closing";
 /** What the words looked like as they went. Pixels only, never text. */
 export interface LetterPicture {
   canvas: HTMLCanvasElement;
+  /** Canvas pixels for each CSS pixel. */
+  ratio: number;
+  /** The part of the page the words were on, in CSS pixels. */
+  top: number;
+  height: number;
   /** Holding the button has already faded the letter this far. */
   opacity: number;
 }
