@@ -26,7 +26,7 @@ interface Fresh {
   to: number;
   since: number;
   boxes: DOMRect[];
-  /** White paper over letters that are still being written. */
+  /** Paper over letters that are still being written. */
   covers: HTMLElement[];
 }
 
@@ -41,14 +41,14 @@ function drawPencil() {
     );
   ctx.translate(4, 4);
   ctx.rotate(Math.PI * 0.29);
-  pencil.shape([[61, -5], [61, -5], [67, -5], [69, 0], [67, 5], [61, 5], [61, 5]], "#e4694e", 1.6);
-  box(56, 61, "#c9c9cf");
-  box(13, 56, "#f0bf57");
+  pencil.shape([[61, -5], [61, -5], [67, -5], [69, 0], [67, 5], [61, 5], [61, 5]], "#dfaca6", 1.6);
+  box(56, 61, "#dedee0");
+  box(13, 56, "#bfd3b9");
   ctx.globalAlpha = 0.35;
-  ctx.fillStyle = "#c98a1c";
+  ctx.fillStyle = "#9dba98";
   ctx.fillRect(14, 1.4, 41, 3);
   ctx.globalAlpha = 1;
-  pencil.shape([[1, 0], [1, 0], [13, -5], [13, -5], [13, 5], [13, 5]], "#f3d8b4", 1.6);
+  pencil.shape([[1, 0], [1, 0], [13, -5], [13, -5], [13, 5], [13, 5]], "#f5e8d8", 1.6);
   ctx.fillStyle = GRAPHITE;
   ctx.beginPath();
   ctx.moveTo(0, 0);

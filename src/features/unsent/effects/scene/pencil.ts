@@ -5,6 +5,10 @@ export type Point = readonly [x: number, y: number];
 export const TURN = Math.PI * 2;
 export const GRAPHITE = "#3a393f";
 
+/** The pencil line around a colour is a deeper shade of it, so nothing is hard black. */
+export const deeper = (color: string) =>
+  `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.7 + 12)).join(" ")})`;
+
 /** The same number for the same seed, so a drawing does not jump about. */
 export const steady = (seed: number) => {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
@@ -94,8 +98,8 @@ export function createPencil(ctx: CanvasRenderingContext2D) {
   let version = 0;
   let seed = 0;
   const shaky = ([x, y]: Point): Point => [
-    x + (steady(++seed + version * 37) - 0.5) * 0.7,
-    y + (steady(++seed + version * 53) - 0.5) * 0.7,
+    x + (steady(++seed + version * 37) - 0.5) * 0.42,
+    y + (steady(++seed + version * 53) - 0.5) * 0.42,
   ];
 
   return {
@@ -103,10 +107,10 @@ export function createPencil(ctx: CanvasRenderingContext2D) {
       version = next;
       seed = 0;
     },
-    line(points: readonly Point[], width = 1.8, color = GRAPHITE, closed = false) {
+    line(points: readonly Point[], width: number, color: string, closed = false) {
       ctx.strokeStyle = color;
       ctx.lineCap = ctx.lineJoin = "round";
-      ctx.lineWidth = width * 0.82;
+      ctx.lineWidth = width * 0.7;
       ctx.globalAlpha = 0.95;
       trace(ctx, points.map(shaky), closed);
       ctx.stroke();
@@ -117,17 +121,17 @@ export function createPencil(ctx: CanvasRenderingContext2D) {
       trace(ctx, points, true);
       ctx.fillStyle = "#fff";
       ctx.fill();
-      ctx.globalAlpha = 0.82;
+      ctx.globalAlpha = 0.9;
       ctx.fillStyle = color;
       ctx.fill();
-      this.line(points, width, GRAPHITE, true);
+      this.line(points, width, deeper(color), true);
     },
     /** A thick rounded stroke with an outline, for a tail. */
     limb(points: readonly Point[], color: string, width: number, outline: number) {
       ctx.lineCap = ctx.lineJoin = "round";
       trace(ctx, points);
       for (const [style, thickness, alpha] of [
-        [GRAPHITE, width + outline, 1],
+        [deeper(color), width + outline, 1],
         ["#fff", width, 1],
         [color, width, 0.88],
       ] as const) {

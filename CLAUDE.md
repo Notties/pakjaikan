@@ -6,7 +6,7 @@ A small, private web experience for writing a letter and letting it go. See READ
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
 - One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
-- The look is white paper with a small pencil drawing: two friends and a cat, seen from behind. No branch, no scenery. Everything sits on one middle line and stays very sparse; the owner asked for this twice.
+- The look is white paper with a small pencil drawing in pale green and blue: two friends and a cat, seen from behind. No branch, no scenery. Everything sits on one middle line and stays very sparse; the owner asked for this twice. Tinted backgrounds were tried and turned down.
 - Mali is the handwriting, for the letter and what can be pressed. Anuphan is for small print. Small text keeps 4.5:1 contrast.
 - Motion is slow and never pops up. It stops with reduced motion and never delays writing.
 - A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.

@@ -81,7 +81,7 @@ export function dropLeaf(leaves: Leaves, width: number) {
       x,
       y,
       scale,
-      alpha: 1 - smooth(rest),
+      alpha: 0.6 * (1 - smooth(rest)),
       angle: Math.sin(time * 1.7 + own) * (falls ? 0.9 : 0) + own,
       tilt: falls ? 0.55 + 0.45 * Math.abs(Math.cos(time * 1.2 + own)) : 0.6,
     });

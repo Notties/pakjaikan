@@ -22,8 +22,8 @@ function scribble(gap: number, slant: number) {
   return path;
 }
 const STROKES = [
-  { path: scribble(6.5, 27), color: "#b7d79c", width: 7 },
-  { path: scribble(9, 27), color: "#8fbf74", width: 3 },
+  { path: scribble(6.5, 27), color: "#c6d8c2", width: 7 },
+  { path: scribble(9, 27), color: "#a6c2a5", width: 3 },
 ];
 
 /** Android only: iPhones do not let a web page vibrate. */
