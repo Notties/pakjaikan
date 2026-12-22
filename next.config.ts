@@ -1,13 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Static files only: there is no server that could receive a letter.
-  // cacheComponents and partialPrefetching are not supported with this mode.
-  output: "export",
-  trailingSlash: true,
   reactCompiler: true,
   experimental: {
-    // Needed because "/" and "/[lang]" have separate root layouts.
+    // Needed because the only root layout is inside "/[lang]".
     globalNotFound: true,
   },
   turbopack: {
@@ -18,6 +14,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The front door. Thai goes to people whose browser puts Thai first.
+  redirects: async () => [
+    {
+      source: "/",
+      has: [{ type: "header", key: "accept-language", value: "th.*" }],
+      destination: "/th",
+      permanent: false,
+    },
+    { source: "/", destination: "/en", permanent: false },
+  ],
 };
 
 export default nextConfig;

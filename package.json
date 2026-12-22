@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && bun scripts/fix-export-paths.ts",
-    "preview": "bun scripts/preview.ts",
+    "build": "next build",
+    "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test src",

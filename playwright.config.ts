@@ -11,10 +11,10 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  // Tests run against the real static export, so build first.
+  // Tests run against the real build, so build first.
   webServer: {
-    command: "bun run preview",
-    url: `${baseURL}/en/`,
+    command: "bun run start --hostname 127.0.0.1 --port 4173",
+    url: `${baseURL}/en`,
     reuseExistingServer: true,
   },
 });

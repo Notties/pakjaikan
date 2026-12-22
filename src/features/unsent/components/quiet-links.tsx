@@ -14,7 +14,7 @@ export function QuietLinks({ lang, text, onOpen }: Props) {
   return (
     <nav className="quiet-links">
       <Link
-        href={`/${lang}/privacy/`}
+        href={`/${lang}/privacy`}
         prefetch={false}
         onNavigate={(event) => {
           event.preventDefault();

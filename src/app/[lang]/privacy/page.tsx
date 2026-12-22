@@ -5,17 +5,14 @@ import { PrivacyText, SupportText } from "@/components/about-text";
 import { LanguageLink } from "@/components/language-link";
 import { SiteHeader } from "@/components/site-header";
 import { getDictionary, isLang } from "@/i18n";
-import { languageAlternates } from "@/lib/site";
+import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/privacy">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  return {
-    title: getDictionary(lang).meta.privacyTitle,
-    alternates: languageAlternates(lang, "privacy/"),
-  };
+  return pageMetadata(lang, "/privacy");
 }
 
 export default async function PrivacyPage({
@@ -27,7 +24,7 @@ export default async function PrivacyPage({
 
   return (
     <>
-      <SiteHeader name={name} home={`/${lang}/`} />
+      <SiteHeader name={name} home={`/${lang}`} />
       <main className="about prose">
         <h1 className="heading">{privacy.heading}</h1>
         <PrivacyText text={privacy} />
@@ -36,8 +33,8 @@ export default async function PrivacyPage({
           <SupportText text={support} />
         </section>
         <nav className="about-links">
-          <Link href={`/${lang}/`}>{privacy.back}</Link>
-          <LanguageLink lang={lang} path="privacy/" />
+          <Link href={`/${lang}`}>{privacy.back}</Link>
+          <LanguageLink lang={lang} path="/privacy" />
         </nav>
       </main>
     </>

@@ -20,10 +20,10 @@ bun run dev        # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `bun run build` | Builds the static site into `out/` |
-| `bun run preview` | Serves `out/` on http://127.0.0.1:4173 |
+| `bun run build` | Builds the site |
+| `bun run start` | Serves the build on http://localhost:3000 |
 | `bun run test` | Unit tests for the letter's state |
-| `bun run test:e2e` | Browser tests against `out/`, so build first. |
+| `bun run test:e2e` | Browser tests against the build, so build first. |
 | `bun run lint`, `bun run typecheck` | Static checks |
 
 Use `bun run test`, not `bun test`: the bare command also picks up the Playwright files.
@@ -39,7 +39,8 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 - `src/components/about-text` is the privacy and support text. Privacy opens in a sheet over the letter, and both are on a page
   of its own for direct links and for browsers without JavaScript.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
-- `src/app/(entry)` is `/`, which sends people to `/th/` or `/en/`. `src/app/[lang]` is everything else.
+- `src/app/[lang]` is every page. `/` is a redirect in `next.config.ts` to `/th` or `/en`, by the language of the browser.
+- `src/lib/site` knows the address of the site and every page on it. See Search below.
 
 ### The scene
 
@@ -89,7 +90,7 @@ the scene, or with reduced motion, the picture fades where it is and is dropped.
 ## Privacy
 
 - The letter lives in memory only. Nothing is written to storage, cookies, URLs or logs.
-- The site is static files, so there is no server code to receive a letter.
+- Every page is built ahead. There is no API route, server action or form, so nothing on the server can receive a letter.
 - A Content Security Policy stops the page from contacting any other site.
 - Spellcheck, autocomplete and autocorrect are off on the letter.
 
@@ -98,7 +99,19 @@ released rather than securely erased. The privacy page says so too. Keep those w
 
 ## Deploying
 
-Upload `out/` to any static host. Set `NEXT_PUBLIC_SITE_URL` when building so share previews have full URLs.
+The site is meant for Vercel, which needs no settings beyond the repository. Canonical links, the sitemap and share
+pictures use the production domain from `VERCEL_PROJECT_PRODUCTION_URL`, so keep "Enable access to System Environment
+Variables" on in the project. Set `NEXT_PUBLIC_SITE_URL`, such as `https://example.com`, to choose another domain. It
+is read when the site is built, so build again after a change.
+
+## Search
+
+- `src/lib/site` writes the title, description, canonical link, language links and share picture of each page, from the
+  words in `src/i18n`. Add a page to `PATHS` there and the sitemap has it too.
+- `src/app/sitemap.ts`, `src/app/robots.ts` and `src/app/llms.txt` answer at the root of the site.
+- `src/components/site-facts` is the structured data.
+- `public/og-th.jpg` and `og-en.jpg` are the share pictures, 1200 by 630. They are pictures of the real scene, so draw
+  them again when the look changes.
 
 ## Fonts
 

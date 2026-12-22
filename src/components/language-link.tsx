@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LANGS, type Lang } from "@/i18n";
+import type { Path } from "@/lib/site";
 
 const NAMES: Record<Lang, string> = { th: "ไทย", en: "English" };
 
@@ -9,13 +10,12 @@ export function LanguageLink({
   path = "",
 }: {
   lang: Lang;
-  /** Path after the language, for example "privacy/". */
-  path?: string;
+  path?: Path;
 }) {
   return LANGS.filter((option) => option !== lang).map((option) => (
     <Link
       key={option}
-      href={`/${option}/${path}`}
+      href={`/${option}${path}`}
       lang={option}
       hrefLang={option}
       scroll={false}

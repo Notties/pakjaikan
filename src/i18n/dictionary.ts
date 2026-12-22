@@ -1,10 +1,17 @@
 export interface Dictionary {
   /** What the site is called. */
   name: string;
-  meta: { title: string; description: string; privacyTitle: string };
+  /** For search results and shared links. */
+  meta: {
+    home: { title: string; description: string };
+    privacy: { title: string; description: string };
+    /** Describes the picture on a shared link. */
+    imageAlt: string;
+  };
   /** Names the button that turns the scratch of the pencil on and off. */
   sound: string;
   letter: {
+    /** Says what the page is for. Heard and searched, not seen. */
     heading: string;
     label: string;
     /** The empty page asks one of these at a time. */

@@ -3,14 +3,21 @@ import type { Dictionary } from "./dictionary";
 export const en: Dictionary = {
   name: "sit a while",
   meta: {
-    title: "Sit a While — Words we never said",
-    description:
-      "A quiet place to write a letter you won't send, then let it go. No account, and nothing is saved.",
-    privacyTitle: "Privacy — Sit a While",
+    home: {
+      title: "Sit a While — Write a letter you won't send",
+      description:
+        "A quiet place to write an unsent letter, to someone you miss or about something on your mind, then let it go. Free, no account, and nothing is saved.",
+    },
+    privacy: {
+      title: "Privacy — Sit a While",
+      description:
+        "What happens to a letter you write on Sit a While. It isn't sent or saved, and it's gone when you close the page.",
+    },
+    imageAlt: "Two friends and a cat on a bench under a tree, drawn in pencil",
   },
   sound: "Writing sound",
   letter: {
-    heading: "Words we never said",
+    heading: "Write a letter you won't send, then let it go",
     label: "Your letter",
     invitations: [
       "Want to sit and talk for a while?",

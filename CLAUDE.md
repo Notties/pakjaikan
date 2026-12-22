@@ -23,10 +23,15 @@ It was called Unsent before; people see the new name, and the folder and the cod
 - Release clears the text at once. Effects receive a picture of the words, never text, and the picture is wiped once used.
 - Never claim secure erasure or absolute privacy.
 
+## Search
+
+- The owner wants the site to be found. Every page has its own title, description, canonical and language links, and goes in the sitemap. Tests check this.
+- Say things for search in the metadata, structured data and `llms.txt`. Do not add visible text for it without asking, and never hide keywords in the page.
+
 ## Working here
 
 - Thai and English carry equal weight. Write each naturally instead of translating word for word.
 - Closing words stay neutral. Never tell people they feel better.
-- Bun installs packages and runs scripts. Next.js runs on Node.
+- Bun installs packages and runs scripts. Next.js runs on Node. The site goes to Vercel as a normal build, not a static export.
 - `@playwright/test` is pinned to match the browser installed on the owner's computer.
 - Before finishing: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`, `bun run test:e2e`.

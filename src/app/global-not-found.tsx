@@ -18,10 +18,10 @@ export default function GlobalNotFound() {
             </span>
           </h1>
           <p className="door-links">
-            <Link href="/th/" lang="th">
+            <Link href="/th" lang="th">
               กลับหน้าแรก
             </Link>
-            <Link href="/en/">Return home</Link>
+            <Link href="/en">Return home</Link>
           </p>
         </main>
       </body>

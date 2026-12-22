@@ -5,8 +5,8 @@ const isDev = process.env.NODE_ENV === "development";
 
 /**
  * The browser enforces this even if a dependency misbehaves: the page may only
- * talk to its own origin, and no form may be submitted anywhere. Next.js needs
- * inline scripts in a static export, so `script-src` cannot be stricter here.
+ * talk to its own origin, and no form may be submitted anywhere. Pages are built
+ * ahead with inline scripts from Next.js, so `script-src` cannot be stricter.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",

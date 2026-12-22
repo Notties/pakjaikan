@@ -32,14 +32,14 @@ const closing = (page: Page) =>
   page.getByRole("heading", { name: "Some things can rest here." });
 
 /** Opens a page and waits until its opening is over. */
-async function arrive(page: Page, path = "/en/") {
+async function arrive(page: Page, path = "/en") {
   await page.goto(path);
   await page.getByRole("button", { name: /^(Skip|ข้าม)$/ }).click();
   await expect(page.locator("[data-opening]")).toHaveCount(0);
 }
 
 async function write(page: Page, content = LETTER) {
-  await page.goto("/en/");
+  await page.goto("/en");
   await letter(page).fill(content);
 }
 
@@ -75,7 +75,7 @@ const inkOnScene = (page: Page, from = 0, to = 1) =>
   );
 
 test("the page opens ready to write", async ({ page }, info) => {
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
   await expect(button(page, "Hold to let go")).toBeDisabled();
   if (info.project.name === "phone") await letter(page).tap();
@@ -102,7 +102,7 @@ test("the whole journey, then another empty letter", async ({ page }) => {
 });
 
 test("the journey works in Thai", async ({ page }) => {
-  await page.goto("/th/");
+  await page.goto("/th");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await page.getByLabel("จดหมายของคุณ").fill("เรื่องสมมติที่ไม่เคยเล่า");
   await button(page, "กดค้างเพื่อปล่อย").click();
@@ -122,7 +122,7 @@ test("words typed before the page has finished loading are kept", async ({ page 
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
   });
-  await page.goto("/en/", { waitUntil: "commit" });
+  await page.goto("/en", { waitUntil: "commit" });
   await letter(page).pressSequentially("Fictional");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeHidden();
   await expect(button(page, "Hold to let go")).toBeDisabled();
@@ -152,7 +152,7 @@ test("words typed at the very moment the page starts up are kept", async ({ page
       return result;
     } as typeof Object.defineProperty;
   });
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(button(page, "Hold to let go")).toBeEnabled();
   await expect(letter(page)).toHaveValue("Fictional");
 });
@@ -217,7 +217,7 @@ test("the draft survives a language switch and a look at privacy", async ({ page
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByLabel("จดหมายของคุณ")).toHaveValue(LETTER);
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
-  await expect(page).toHaveTitle(/คำที่ไม่เคยได้พูด/);
+  await expect(page).toHaveTitle(/จดหมายที่ไม่ได้ส่ง/);
 });
 
 test("a sheet slides up slowly over the letter, and Escape puts it away", async ({ page }) => {
@@ -230,7 +230,7 @@ test("a sheet slides up slowly over the letter, and Escape puts it away", async 
   const early = await top();
   await page.waitForTimeout(SLIDE);
   expect(early).toBeGreaterThan((await top()) + 20);
-  expect(new URL(page.url()).pathname).toBe("/en/");
+  expect(new URL(page.url()).pathname).toBe("/en");
 
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
@@ -260,7 +260,7 @@ test("a sheet can be pulled down", async ({ page }) => {
 test("privacy is a page of its own without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/en/");
+  await page.goto("http://127.0.0.1:4173/en");
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What happens to your letter",
@@ -277,7 +277,7 @@ test("refreshing warns before losing a draft", async ({ page }) => {
   expect(dialog.type()).toBe("beforeunload");
   await dialog.accept();
   await reload;
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(letter(page)).toHaveValue("");
 });
 
@@ -355,7 +355,7 @@ test("in the middle of a letter a line stands where the pencil would cover words
 test("typing, deleting and replacing quickly leaves nothing over the words", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/en/");
+  await page.goto("/en");
   await letter(page).focus();
   for (let i = 0; i < 4; i++) {
     await page.keyboard.type("abcd");
@@ -428,7 +428,7 @@ test("the page goes quiet while someone writes", async ({ page }) => {
 
 test("an empty page asks something else after a while", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
   // A word and no word again: the opening is over, and the page is empty.
   await letter(page).fill("x");
@@ -441,7 +441,7 @@ test("an empty page asks something else after a while", async ({ page }) => {
 
 test("reduced motion keeps the page still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
   const running = await page.evaluate(
     () => document.getAnimations().filter((a) => a.playState === "running").length,
@@ -562,7 +562,7 @@ test("the words that leave sit where they were written", async ({ page }) => {
 
 test("the keyboard alone can finish the journey", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "No hardware keyboard");
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(letter(page)).toBeFocused();
   await page.keyboard.type("Fictional");
   await page.keyboard.press("Tab");
@@ -619,8 +619,8 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
   page.on("response", (response) => {
     if (response.status() >= 400) missing.push(response.url());
   });
-  await page.goto("/en/");
-  await page.goto("/en/privacy/");
+  await page.goto("/en");
+  await page.goto("/en/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What happens to your letter",
   );
@@ -633,7 +633,7 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
 });
 
 test("the browser blocks requests to other sites", async ({ page }) => {
-  await page.goto("/en/");
+  await page.goto("/en");
   const outcome = await page.evaluate(() =>
     fetch("https://example.com/").then(() => "sent", () => "blocked"),
   );
@@ -648,11 +648,11 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
     );
   for (const width of [320, 375, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 780 });
-    for (const path of ["/", "/en/", "/th/", "/en/privacy/", "/th/privacy/"]) {
+    for (const path of ["/missing", "/en", "/th", "/en/privacy", "/th/privacy"]) {
       await page.goto(path);
       expect(await fits(), `${path} at ${width}`).toBe(true);
     }
-    await page.goto("/th/");
+    await page.goto("/th");
     await page.getByLabel("จดหมายของคุณ").fill("ยาว".repeat(300) + "x".repeat(300));
     await button(page, "กดค้างเพื่อปล่อย").click();
     expect(await fits(), `asking at ${width}`).toBe(true);
@@ -660,7 +660,7 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
   }
 });
 
-for (const [locale, path] of [["th-TH", "/th/"], ["en-GB", "/en/"], ["fr-FR", "/en/"]]) {
+for (const [locale, path] of [["th-TH", "/th"], ["en-GB", "/en"], ["fr-FR", "/en"]]) {
   test(`the front door sends ${locale} to ${path}`, async ({ browser }) => {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
@@ -683,7 +683,7 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
     test(`the opening brings the name by ${name}, and then the rest`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto("/en/");
+      await page.goto("/en");
       await expect(page.locator("[data-opening=playing]")).toBeVisible();
       await expect(page.locator(".quiet-links")).toHaveCSS("visibility", "hidden");
       await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 15_000 });
@@ -741,7 +741,7 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
   });
 
 test("writing during the opening ends it and keeps the words", async ({ page }) => {
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.locator("[data-opening=playing]")).toBeVisible();
   await letter(page).pressSequentially("Fictional");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
@@ -750,7 +750,7 @@ test("writing during the opening ends it and keeps the words", async ({ page }) 
 });
 
 test("the opening can be skipped with the keyboard", async ({ page }) => {
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.locator("[data-opening=playing]")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 4000 });
@@ -766,7 +766,7 @@ test("the opening plays once, not again in the other language", async ({ page })
 
 test("reduced motion has no opening, by day or by night", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/en/");
+  await page.goto("/en");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
   await expect(question(page)).toBeVisible();
   await setHour(page, 21);
@@ -795,7 +795,7 @@ test.describe("at night", () => {
   test("no page starts out white", async ({ page }) => {
     // Without its other scripts, only what runs before the first paint is left.
     await page.route("**/*.js", (route) => route.abort());
-    for (const path of ["/en/", "/th/privacy/"]) {
+    for (const path of ["/en", "/th/privacy"]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveCSS("background-color", "rgb(38, 45, 74)");
     }
@@ -834,4 +834,91 @@ test("the paper, the friends and the cat answer a touch", async ({ page }) => {
   await expect.poll(inkThere).toBeGreaterThan(20);
   await expect(letter(page)).toHaveValue("");
   expect(errors).toEqual([]);
+});
+
+/* --- What search engines and shared links see ---------------------------- */
+
+const PAGES = ["/th", "/en", "/th/privacy", "/en/privacy"];
+const pathOf = (url: string | null) => new URL(url!).pathname;
+
+test.describe("search", () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name === "phone", "Nothing here depends on the screen");
+  });
+
+  for (const path of PAGES)
+    test(`${path} describes itself`, async ({ page, request }) => {
+      await page.goto(path);
+      const [, lang, ...rest] = path.split("/");
+      const after = rest.map((part) => `/${part}`).join("");
+      const content = (name: string) =>
+        page.locator(`meta[name="${name}"], meta[property="${name}"]`).getAttribute("content");
+
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("h1")).toHaveCount(1);
+      expect((await page.title()).length).toBeLessThanOrEqual(60);
+      expect((await content("description"))!.length).toBeGreaterThan(60);
+      expect(await content("og:title")).toBe(await page.title());
+      expect(await content("og:description")).toBe(await content("description"));
+      expect(await content("robots")).not.toContain("noindex");
+      expect(pathOf(await content("og:url"))).toBe(path);
+
+      const canonical = page.locator('link[rel="canonical"]');
+      expect(pathOf(await canonical.getAttribute("href"))).toBe(path);
+      for (const other of ["th", "en"]) {
+        const link = page.locator(`link[rel="alternate"][hreflang="${other}"]`);
+        expect(pathOf(await link.getAttribute("href"))).toBe(`/${other}${after}`);
+      }
+
+      const image = await request.get(pathOf(await content("og:image")));
+      expect(image.headers()["content-type"]).toBe("image/jpeg");
+      expect((await image.body()).length).toBeLessThan(300_000);
+    });
+
+  test("titles and descriptions are not repeated", async ({ page }) => {
+    const seen = new Set<string>();
+    for (const path of PAGES) {
+      await page.goto(path);
+      seen.add(await page.title());
+      seen.add((await page.locator('meta[name="description"]').getAttribute("content"))!);
+    }
+    expect(seen.size).toBe(PAGES.length * 2);
+  });
+
+  test("the sitemap, robots.txt and llms.txt lead to real pages", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Allow: /");
+    expect(pathOf(robots.match(/Sitemap: (\S+)/)![1])).toBe("/sitemap.xml");
+
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => pathOf(url));
+    expect(listed.sort()).toEqual([...PAGES].sort());
+
+    const llms = await request.get("/llms.txt");
+    expect(llms.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+    const text = await llms.text();
+    expect(text).toMatch(/^# Sit a While/);
+    const linked = [...text.matchAll(/\]\((\S+?)\)/g)].map(([, url]) => pathOf(url));
+    expect(linked.sort()).toEqual([...PAGES].sort());
+
+    for (const path of PAGES) {
+      const answer = await request.get(path, { maxRedirects: 0 });
+      expect(answer.status(), path).toBe(200);
+    }
+  });
+
+  test("structured data names the site in both languages", async ({ page }) => {
+    await page.goto("/th");
+    const text = await page.locator('script[type="application/ld+json"]').textContent();
+    const [site, app] = JSON.parse(text!)["@graph"];
+    expect(site).toMatchObject({ "@type": "WebSite", name: "นั่งพักก่อน", alternateName: ["sit a while"] });
+    expect(pathOf(site.url)).toBe("/");
+    expect(app).toMatchObject({ "@type": "WebApplication", inLanguage: "th" });
+  });
+
+  test("a missing page is not offered to search engines", async ({ page }) => {
+    const answer = await page.goto("/missing");
+    expect(answer!.status()).toBe(404);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+  });
 });
