@@ -3,8 +3,9 @@
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 
 It is one white page with two friends and a cat on a bench, drawn in pencil. An empty letter is open when you
-arrive, and the friends lean closer while you write. Hold the button to colour it in, and the words blow away as dust
-and leaves. A tap or the keyboard works too, and asks once first.
+arrive, with a small pencil waiting beside it that writes along with you. The friends lean closer while you write. Hold
+the button to colour it in, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
+first.
 
 ## Run it
 
@@ -41,9 +42,19 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 ### The scene
 
 `effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` the
-two people and the cat, `leaves` the leaves and `scatter` the release. `scene` runs the clock: about 20 drawings a
+two people and the cat, `leaves` the leaf that falls now and then, and `birds` the release. `scene` runs the clock: about 20 drawings a
 second at rest, more only while something moves. The layout decides where the bench goes, and leaves it out when a
 phone's keyboard needs the room. With reduced motion the scene is drawn once and stays still.
+
+### The pencil
+
+`effects/writing-pencil` stands in for the caret. A text field cannot say where its own words are, so `letter-picture`
+lays out a hidden copy, measures it and removes it before the browser paints. New letters are covered with white and
+uncovered from left to right as the pencil passes. In the middle of a letter the pencil would hide the line below, so a
+thin line stands there instead. With reduced motion, or without a canvas, the browser's own caret stays.
+
+`effects/pencil-sound` makes the scratch of the pencil from noise. It is off until someone presses the speaker, and
+nothing remembers that they did.
 
 ### A long letter
 
@@ -54,8 +65,8 @@ scrolls, and older lines fade towards the top. They come back when someone scrol
 
 When a letter is released, `letter-picture` draws the words that are on screen onto a canvas, and the text is
 cleared from state in the same step. The scene receives that picture, never the text. It reads where there is ink,
-turns it into dust and leaves, and wipes the picture after about a second. Without the scene, or with reduced motion,
-the picture fades where it is and is dropped.
+turns it into dust and birds, and wipes the picture once the last word has come loose, after about two seconds. Without
+the scene, or with reduced motion, the picture fades where it is and is dropped.
 
 ## Privacy
 

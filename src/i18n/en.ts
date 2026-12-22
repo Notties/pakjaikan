@@ -7,6 +7,7 @@ export const en: Dictionary = {
       "A quiet place to write a letter you won't send, then let it go. No account, and nothing is saved.",
     privacyTitle: "Privacy — Unsent",
   },
+  sound: "Writing sound",
   letter: {
     heading: "Words we never said",
     label: "Your letter",

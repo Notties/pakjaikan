@@ -122,7 +122,7 @@ export function createPencil(ctx: CanvasRenderingContext2D) {
       ctx.fill();
       this.line(points, width, GRAPHITE, true);
     },
-    /** A thick rounded stroke with an outline, for an arm or a tail. */
+    /** A thick rounded stroke with an outline, for a tail. */
     limb(points: readonly Point[], color: string, width: number, outline: number) {
       ctx.lineCap = ctx.lineJoin = "round";
       trace(ctx, points);

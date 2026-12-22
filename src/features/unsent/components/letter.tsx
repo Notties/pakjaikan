@@ -12,7 +12,10 @@ import {
   pictureLetter,
   writingHeight,
 } from "../effects/letter-picture";
+import { scratch } from "../effects/pencil-sound";
 import { getScene } from "../effects/scene/scene";
+import { startWritingPencil, type WritingPencil } from "../effects/writing-pencil";
+import { insertedRange } from "../model/inserted-range";
 import {
   canRelease,
   COUNT_VISIBLE_FROM,
@@ -24,6 +27,8 @@ import { LetGoButton } from "./let-go-button";
 
 /** Milliseconds. Longer than the change of size in `.letter-text`. */
 const RESIZING = 900;
+/** Pasted text is just there. Only typed letters are written out. */
+const LONGEST_TYPED = 12;
 
 /** Asks browsers, keyboards and password tools to leave the letter alone. */
 const PRIVATE_FIELD = {
@@ -82,6 +87,10 @@ export function Letter({ text, links, onWrite }: Props) {
   const [asking, setAsking] = useState(false);
   const [holding, setHolding] = useState(false);
   const letter = useRef<HTMLTextAreaElement>(null);
+  const mark = useRef<HTMLElement>(null);
+  const writingHost = useRef<HTMLDivElement>(null);
+  const writing = useRef<WritingPencil>(null);
+  const typed = useRef<{ from: number; to: number }>(null);
   const letterId = useId();
   const guideId = useId();
   const countId = useId();
@@ -104,20 +113,31 @@ export function Letter({ text, links, onWrite }: Props) {
 
   useEffect(() => {
     const field = letter.current;
-    if (!field) return;
-    const sizes = new ResizeObserver(() => settle(field));
+    if (!field || !writingHost.current || !mark.current) return;
+    const pencil = startWritingPencil(field, writingHost.current, mark.current);
+    writing.current = pencil;
+    const settleAll = () => {
+      settle(field);
+      pencil?.follow();
+    };
+    const sizes = new ResizeObserver(settleAll);
     sizes.observe(field);
     void document.fonts.ready.then(() => {
-      if (field.isConnected) settle(field);
+      if (field.isConnected) settleAll();
     });
     return () => {
       sizes.disconnect();
+      pencil?.stop();
+      writing.current = null;
       getScene()?.hold(0);
     };
   }, []);
 
   useLayoutEffect(() => {
-    if (letter.current) settle(letter.current);
+    if (!letter.current) return;
+    settle(letter.current);
+    writing.current?.write(typed.current);
+    typed.current = null;
   }, [content]);
 
   const letGo = () => {
@@ -171,8 +191,20 @@ export function Letter({ text, links, onWrite }: Props) {
           onFocus={() => setAsking(false)}
           onScroll={(event) => softenEdges(event.currentTarget)}
           onChange={(event) => {
+            const { value } = event.target;
+            const [from, to] = insertedRange(content, value);
+            const added = to - from;
+            // Nothing else changed, and it is short enough to be typing.
+            if (
+              added > 0 &&
+              added <= LONGEST_TYPED &&
+              added === value.length - content.length
+            ) {
+              typed.current = { from, to };
+              if (value.slice(from, to).trim()) scratch();
+            }
             setAsking(false);
-            setContent(event.target.value);
+            setContent(value);
             getScene()?.write();
             onWrite();
           }}
@@ -180,10 +212,13 @@ export function Letter({ text, links, onWrite }: Props) {
         />
         <Invitation
           id={guideId}
+          mark={mark}
           waiting={content === ""}
           invitations={text.invitations}
         />
       </div>
+
+      <div ref={writingHost} className="writing" aria-hidden="true" data-testid="writing" />
 
       <div className="foot">
         {/* The promise stands where the button will be. */}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type Ref, useEffect, useState } from "react";
 import { prefersReducedMotion } from "../effects/motion";
 
 const EVERY = 12_000;
@@ -7,10 +7,13 @@ const FADE = 1450;
 /** An empty page asks something different every few seconds. */
 export function Invitation({
   id,
+  mark,
   waiting,
   invitations,
 }: {
   id: string;
+  /** Where the pencil waits. */
+  mark: Ref<HTMLElement>;
   /** Nobody has started to write yet. */
   waiting: boolean;
   invitations: string[];
@@ -42,7 +45,7 @@ export function Invitation({
         <span id={id} data-away={away || undefined}>
           {invitations[index % invitations.length]}
         </span>
-        <i aria-hidden="true" />
+        <i ref={mark} aria-hidden="true" />
       </p>
     </div>
   );

@@ -67,7 +67,7 @@ test("the whole journey, then another empty letter", async ({ page }) => {
   await write(page);
   await release(page);
   await expect(letter(page)).toHaveCount(0);
-  await expect(closing(page)).toBeFocused({ timeout: 8000 });
+  await expect(closing(page)).toBeFocused({ timeout: 12_000 });
 
   await button(page, "Write another letter").click();
   await expect(letter(page)).toHaveValue("");
@@ -271,7 +271,126 @@ test("holding the button lets go, and lifting early does not", async ({ page }) 
   await pressDown(page);
   await expect(letter(page)).toHaveCount(0);
   await page.mouse.up();
-  await expect(closing(page)).toBeVisible({ timeout: 8000 });
+  await expect(closing(page)).toBeVisible({ timeout: 12_000 });
+});
+
+/** What stands in for the caret, and where its point or its line is. */
+const caret = (page: Page) =>
+  page.getByTestId("writing").evaluate((host: HTMLElement) => {
+    const shows = host.dataset.shows;
+    const drawn = host.querySelector(shows === "line" ? ".writing-line" : ".writing-pencil")!;
+    const { x, y } = drawn.getBoundingClientRect();
+    return { shows, x, y };
+  });
+
+test("a pencil waits beside the question, then after the last word", async ({ page }) => {
+  await page.goto("/en/");
+  const question = (await page.getByText("Want to sit and talk for a while?").boundingBox())!;
+  await expect.poll(async () => (await caret(page)).shows).toBe("pencil");
+  const waiting = await caret(page);
+  expect(Math.abs(waiting.x - (question.x + question.width))).toBeLessThan(14);
+  expect(waiting.y).toBeGreaterThan(question.y);
+  expect(waiting.y).toBeLessThan(question.y + question.height);
+
+  await letter(page).focus();
+  await page.keyboard.type("Fictional words", { delay: 40 });
+  await page.waitForTimeout(A_MOMENT);
+  const middle = (await letter(page).boundingBox())!;
+  const written = await caret(page);
+  expect(written.shows).toBe("pencil");
+  expect(written.x).toBeGreaterThan(middle.x + middle.width / 2 + 40);
+  await expect(page.locator(".writing-cover")).toHaveCount(0);
+
+  // The words are centred, so the pencil moves half as far as they grow.
+  await page.keyboard.type(" and more", { delay: 40 });
+  await page.waitForTimeout(A_MOMENT);
+  expect((await caret(page)).x).toBeGreaterThan(written.x + 15);
+});
+
+test("in the middle of a letter a line stands where the pencil would cover words", async ({ page }) => {
+  await write(page, "First.\nSecond.\nThird.");
+  await letter(page).focus();
+  const stand = (at: number) =>
+    letter(page).evaluate(
+      (field: HTMLTextAreaElement, at) => field.setSelectionRange(at, at),
+      at,
+    );
+  await stand(8);
+  await expect.poll(async () => (await caret(page)).shows).toBe("line");
+  await page.waitForTimeout(A_MOMENT);
+  const second = await caret(page);
+  await stand(2);
+  await page.waitForTimeout(A_MOMENT);
+  const line = await letter(page).evaluate((field) => parseFloat(getComputedStyle(field).lineHeight));
+  expect(Math.abs(second.y - (await caret(page)).y - line)).toBeLessThan(2);
+  await stand(21);
+  await expect.poll(async () => (await caret(page)).shows).toBe("pencil");
+});
+
+test("typing, deleting and replacing quickly leaves nothing over the words", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/en/");
+  await letter(page).focus();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.type("abcd");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("x");
+  }
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Bye");
+  await expect(letter(page)).toHaveValue("Bye");
+  await expect(page.locator(".writing-cover")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("reduced motion keeps the browser's own caret", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await write(page);
+  await expect(page.locator(".writing-pencil")).toHaveCount(0);
+  await expect(letter(page)).not.toHaveCSS("caret-color", "rgba(0, 0, 0, 0)");
+});
+
+test("the writing sound is off until someone turns it on", async ({ page }) => {
+  await page.addInitScript(() => {
+    const counts = { contexts: 0, sounds: 0 };
+    Object.assign(window, { counts });
+    const { AudioContext } = window;
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        counts.contexts++;
+      }
+      createBufferSource() {
+        counts.sounds++;
+        return super.createBufferSource();
+      }
+    };
+  });
+  const counts = () =>
+    page.evaluate(
+      () => (window as unknown as { counts: { contexts: number; sounds: number } }).counts,
+    );
+  await page.goto("/en/");
+  const sound = button(page, "Writing sound");
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await letter(page).pressSequentially("Quiet", { delay: 80 });
+  expect(await counts()).toEqual({ contexts: 0, sounds: 0 });
+
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  const { sounds } = await counts();
+  // A busy computer takes a moment to start its sound.
+  await expect(async () => {
+    await letter(page).press("a");
+    expect((await counts()).sounds).toBeGreaterThan(sounds);
+  }).toPass({ timeout: 10_000 });
+
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  const before = await counts();
+  await letter(page).pressSequentially("Quiet", { delay: 80 });
+  expect(await counts()).toEqual(before);
 });
 
 test("the page goes quiet while someone writes", async ({ page }) => {
@@ -324,7 +443,7 @@ test("the friends sit below the letter and are drawn", async ({ page }) => {
   expect(await inkOnScene(page, 0.1, 0.4)).toBe(0);
 });
 
-test("the words blow away as dust and leaves", async ({ page }) => {
+test("the words turn into birds and fly away", async ({ page }) => {
   await page.goto("/en/");
   await expect.poll(() => inkOnScene(page, 0.5)).toBeGreaterThan(2000);
   await letter(page).fill(LETTER);
@@ -334,7 +453,9 @@ test("the words blow away as dust and leaves", async ({ page }) => {
   await expect(page.getByTestId("fading-letter").locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2000);
   await expect(closing(page)).toHaveCount(0);
-  await expect(closing(page)).toBeVisible({ timeout: 6000 });
+  // The words are gone from where they were, and the birds are above.
+  await expect.poll(() => inkOnScene(page, 0.25, 0.5)).toBe(0);
+  await expect(closing(page)).toBeVisible({ timeout: 10_000 });
 });
 
 test("a letter that outgrows the page is written smaller and fades at the top", async ({ page }) => {
@@ -451,7 +572,7 @@ test("the letter is never sent, stored, logged or put in the URL", async ({
   await release(page);
   await inspect();
   expect(await page.content()).not.toContain("Fictional");
-  await expect(closing(page)).toBeVisible({ timeout: 8000 });
+  await expect(closing(page)).toBeVisible({ timeout: 12_000 });
   await inspect();
 
   const everything = decodeURIComponent(seen.join("\n").replace(/%(?![0-9A-F]{2})/gi, ""));

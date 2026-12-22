@@ -12,6 +12,7 @@ import { QuietLinks, type SheetName } from "./quiet-links";
 import { ReleaseScreen } from "./release-screen";
 import { SceneCanvas } from "./scene-canvas";
 import { Sheet } from "./sheet";
+import { SoundButton } from "./sound-button";
 
 /** Milliseconds after the last key before the rest of the page comes back. */
 const QUIET = 2000;
@@ -54,7 +55,9 @@ export function UnsentExperience({ lang, dict }: Props) {
   return (
     <>
       <div className="page" data-quiet={quiet || undefined}>
-        <SiteHeader />
+        <SiteHeader>
+          <SoundButton label={dict.sound} />
+        </SiteHeader>
         <main ref={main} className="page-main">
           <h1 className="sr-only">{dict.letter.heading}</h1>
           <SceneCanvas />

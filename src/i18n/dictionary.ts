@@ -1,5 +1,7 @@
 export interface Dictionary {
   meta: { title: string; description: string; privacyTitle: string };
+  /** Names the button that turns the scratch of the pencil on and off. */
+  sound: string;
   letter: {
     heading: string;
     label: string;

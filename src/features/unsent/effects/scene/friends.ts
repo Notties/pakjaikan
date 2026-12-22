@@ -1,5 +1,5 @@
-import { smooth } from "../math";
-import { ellipse, type Pencil, type Point, showPaper } from "./pencil";
+import { mix, smooth } from "../math";
+import { ellipse, type Pencil, showPaper } from "./pencil";
 
 /** The size of the drawing, and where in it the feet and the middle are. */
 export const FRIENDS = { width: 330, height: 190, feet: 172, middle: 172 };
@@ -18,37 +18,26 @@ export interface Pose {
   time: number;
   /** Heads lean together, from 0 to 1. */
   lean: number;
-  /** An arm goes round, from 0 to 1. */
-  hug: number;
+  /** One rests their head on the other's shoulder, from 0 to 1. */
+  rest: number;
   /** How much the air moves the hair, from 0 to 1. */
   breeze: number;
   /** Nothing sways and nobody breathes. */
   still: boolean;
 }
 
-/** The first part of a line, for a stroke that is still being drawn. */
-function partOf(points: readonly Point[], amount: number): Point[] {
-  const reach = amount * (points.length - 1);
-  const whole = Math.min(points.length - 2, Math.floor(reach));
-  const [x, y] = points[whole];
-  const [nextX, nextY] = points[whole + 1];
-  const rest = reach - whole;
-  return [
-    ...points.slice(0, whole + 1),
-    [x + (nextX - x) * rest, y + (nextY - y) * rest],
-  ];
-}
-
 /** Two friends on a bench, seen from behind, and a cat beside them. */
 export function drawFriends(
   ctx: CanvasRenderingContext2D,
   pencil: Pencil,
-  { time, lean, hug, breeze, still }: Pose,
+  { time, lean, rest, breeze, still }: Pose,
 ) {
   const sway = (speed: number, amount: number, offset = 0) =>
     still ? 0 : Math.sin(time * speed + offset) * amount;
   const { shape, line, limb, leaning } = pencil;
   const outlined = shape.bind(pencil);
+  const near = smooth(lean);
+  const resting = smooth(rest);
 
   ctx.clearRect(0, 0, FRIENDS.width, FRIENDS.height);
   pencil.redraw(still ? 0 : Math.floor(time * 1.8));
@@ -60,23 +49,18 @@ export function drawFriends(
     1.9,
   );
   const b = sway(1.08, 0.9, 1.4);
-  outlined(
-    [[140, 134], [139, 106], [144, 86 + b], [156, 77 + b], [166, 75 + b], [177, 77 + b], [190, 87 + b], [195, 106], [194, 134]],
-    MUSTARD,
-    1.9,
+  ctx.save();
+  ctx.translate(-7 * resting, 1.5 * resting);
+  leaning(167, 134, -0.05 * resting, () =>
+    outlined(
+      [[140, 134], [139, 106], [144, 86 + b], [156, 77 + b], [166, 75 + b], [177, 77 + b], [190, 87 + b], [195, 106], [194, 134]],
+      MUSTARD,
+      1.9,
+    ),
   );
+  ctx.restore();
 
-  if (hug > 0.02) {
-    const arm = partOf(
-      [[122, 86], [134, 91], [150, 95], [168, 95], [182, 91], [188, 96]],
-      smooth(hug),
-    );
-    limb(arm, CORAL, 13.8, 3.2);
-    const [x, y] = arm[arm.length - 1];
-    outlined(ellipse(x + 5, y + 1, 5.5, 5.5), SKIN, 1.8);
-  }
-
-  leaning(104, 72, lean * 0.1 + sway(0.31, 0.014), () => {
+  leaning(104, 72, mix(near * 0.1, 0.15, resting) + sway(0.31, 0.014), () => {
     ctx.fillStyle = SKIN;
     ctx.fillRect(97, 60, 14, 17);
     line([[96, 62], [96, 70], [95, 76]], 1.5);
@@ -90,7 +74,9 @@ export function drawFriends(
     line([[101, 19], [98, 12], [104, 10]], 1.6);
   });
 
-  leaning(166, 78, -lean * 0.15 + sway(0.36, 0.014, 2), () => {
+  ctx.save();
+  ctx.translate(-12 * resting, 3 * resting);
+  leaning(162, 92, mix(-near * 0.15, -0.36, resting) + sway(0.36, 0.014, 2), () => {
     const w = sway(0.8, 1.2) + breeze * sway(1.6, 2.5);
     outlined(
       [[147, 94], [144, 80], [143, 62], [146, 42], [155, 29], [167, 25], [179, 29], [188, 42], [191, 62], [190, 80], [187 + w, 94], [178 + w, 100], [166 + w * 0.6, 97], [156, 100]],
@@ -101,6 +87,7 @@ export function drawFriends(
     outlined([[168, 56], [181, 49], [183, 62], [168, 59]], CORAL, 1.4);
     line(ellipse(167, 57, 2.6, 3.2), 1.6, undefined, true);
   });
+  ctx.restore();
 
   /* The bench is in front of them, because we sit behind it. */
   const plank = (left: number, right: number, top: number, bottom: number) =>
@@ -127,7 +114,7 @@ export function drawFriends(
     GINGER,
   );
   const twitch = !still && time % 7.3 < 0.3 ? 4 : 0;
-  leaning(cat, 122 + c, -lean * 0.16 + sway(0.42, 0.03), () => {
+  leaning(cat, 122 + c, -mix(near * 0.16, 0.3, resting) + sway(0.42, 0.03), () => {
     outlined(
       [[cat - 14, 121], [cat - 17, 107], [cat - 16, 96], [cat - 15, 86 - twitch], [cat - 12, 87], [cat - 6, 97], [cat + 6, 97], [cat + 12, 87], [cat + 15, 86], [cat + 16, 96], [cat + 17, 107], [cat + 14, 121], [cat, 127]],
       GINGER,

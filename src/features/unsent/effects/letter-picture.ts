@@ -74,11 +74,52 @@ function firstVisible(text: Text, range: Range, top: number) {
   return low;
 }
 
-function visibleRows(field: HTMLTextAreaElement) {
-  const view = field.getBoundingClientRect();
+/** Lays the copy exactly over the words, scrolled as far as they are. */
+function measureInPlace<T>(field: HTMLTextAreaElement, read: (text: Text) => T) {
   const { font, paddingTop } = getComputedStyle(field);
   const place = `top:${-field.scrollTop}px;padding-top:${paddingTop};font:${font}`;
-  return measure(field, place, (text) => {
+  return measure(field, place, read);
+}
+
+/** Where the caret stands, and where some of the characters are, on screen. */
+export function locate(
+  field: HTMLTextAreaElement,
+  caretAt: number,
+  ranges: readonly { from: number; to: number }[],
+) {
+  const { right } = field.getBoundingClientRect();
+  return measureInPlace(field, (text) => {
+    const range = document.createRange();
+    const boxesOf = (from: number, to: number) => {
+      range.setStart(text, from);
+      range.setEnd(text, to);
+      return [...range.getClientRects()].filter((box) => box.width > 0.5);
+    };
+    const boxes = ranges.map(({ from, to }) => boxesOf(from, to));
+
+    // A last empty line needs something on it to have a place.
+    if (text.data.endsWith("\n")) text.appendData("\u200b");
+    let caret: DOMRect | undefined;
+    if (caretAt > 0 && text.data[caretAt - 1] !== "\n")
+      // Marks above and below Thai letters have no width, so look back a little.
+      for (let back = 1; back < 5 && back <= caretAt && !caret; back++) {
+        const box = boxesOf(caretAt - back, caretAt).at(-1);
+        // Spaces at the end of a full line hang outside it. The caret does not.
+        if (box)
+          caret = new DOMRect(Math.min(box.right, right - 3), box.top, 0, box.height);
+      }
+    if (!caret && caretAt < text.length) {
+      range.setStart(text, caretAt);
+      range.setEnd(text, caretAt + 1);
+      caret = range.getClientRects()[0];
+    }
+    return { boxes, caret };
+  });
+}
+
+function visibleRows(field: HTMLTextAreaElement) {
+  const view = field.getBoundingClientRect();
+  return measureInPlace(field, (text) => {
     const rows: Row[] = [];
     const range = document.createRange();
     const letters = new Intl.Segmenter(undefined, { granularity: "grapheme" });

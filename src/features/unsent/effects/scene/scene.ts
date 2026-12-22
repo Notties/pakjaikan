@@ -1,15 +1,15 @@
 import type { LetterPicture } from "../../model/unsent.store";
 import { between, clamp } from "../math";
 import { prefersReducedMotion } from "../motion";
+import { flyAway, LIFE } from "./birds";
 import { drawFriends, FRIENDS } from "./friends";
 import { drawLeaves, dropLeaf } from "./leaves";
 import { createPencil, newSheet, showPaper, steady } from "./pencil";
-import { LIFE, scatter } from "./scatter";
 
 const MAX_PIXEL_RATIO = 2;
 /** Milliseconds after the last key before the heads drift apart again. */
 const LISTENS = 900;
-/** Seconds into a release before an arm goes round. */
+/** Seconds into a release before one friend leans on the other. */
 const COMFORT = 2.4;
 
 export interface Scene {
@@ -17,9 +17,9 @@ export interface Scene {
   write: () => void;
   /** How far the button has been held, from 0 to 1. */
   hold: (amount: number) => void;
-  /** An arm goes round once the letter has gone. */
+  /** One friend rests on the other once the letter has gone. */
   setTogether: (together: boolean) => void;
-  /** Blows the words away. Returns a way to stop early. */
+  /** The words fly away. Returns a way to stop early. */
   release: (picture: LetterPicture, onDone: () => void) => () => void;
 }
 
@@ -73,11 +73,11 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
   let held = 0;
   let together = false;
   let lean = 0;
-  let hug = 0;
+  let rest = 0;
   let breeze = 0;
   let falling: ReturnType<typeof dropLeaf>[] = [];
   let nextLeaf = last / 1000 + 7;
-  let leaving: { draw: ReturnType<typeof scatter>; time: number; onDone: () => void } | null =
+  let leaving: { draw: ReturnType<typeof flyAway>; time: number; onDone: () => void } | null =
     null;
 
   const drawPose = (time: number) => {
@@ -86,8 +86,8 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
         time,
         still,
         breeze,
-        hug,
-        lean: clamp(lean * 0.8 + hug),
+        rest,
+        lean: lean * 0.8,
       });
   };
 
@@ -106,7 +106,7 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
       );
     }
     falling = falling.filter((fall) => fall(ctx, time, dt, ground));
-    leaving?.draw(ctx, leaving.time, ground);
+    leaving?.draw(ctx, leaving.time, width);
   };
 
   /** Follows the layout, which decides whether there is room for a bench. */
@@ -147,7 +147,7 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
     lean += ((listening ? 1 : 0) - lean) * Math.min(1, dt * (listening ? 2.2 : 0.6));
     breeze += ((leaving ? 1 : held * 0.5) - breeze) * Math.min(1, dt * 0.9);
     const comfort = together || (leaving !== null && leaving.time > COMFORT);
-    hug = clamp(hug + dt * (comfort ? 0.42 : -0.5));
+    rest = clamp(rest + dt * (comfort ? 0.3 : -0.5));
 
     if (!leaving && time > nextLeaf) {
       nextLeaf = time + between(14, 22);
@@ -156,7 +156,7 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
     if (leaving) leaving.time += dt;
 
     // A person at rest needs far fewer drawings than a leaf in the air.
-    const lively = lean > 0.05 || (hug > 0 && hug < 1);
+    const lively = lean > 0.05 || (rest > 0 && rest < 1);
     const next = Math.floor(time * (lively ? 30 : 20));
     const moved = next !== pose;
     if (moved) {
@@ -182,12 +182,12 @@ export function startScene(canvas: HTMLCanvasElement, bench: HTMLElement) {
     setTogether(value) {
       together = value;
       if (!still) return;
-      hug = value ? 1 : 0;
+      rest = value ? 1 : 0;
       place();
     },
     release(picture, onDone) {
       held = 0;
-      const mine = { draw: scatter(picture, leaves), time: 0, onDone };
+      const mine = { draw: flyAway(picture), time: 0, onDone };
       leaving = mine;
       return () => {
         if (leaving === mine) leaving = null;

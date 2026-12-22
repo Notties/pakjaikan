@@ -94,6 +94,7 @@
   /* --- Page -------------------------------------------------------------- */
 
   .site-header {
+    position: relative;
     padding-top: max(0.625rem, env(safe-area-inset-top));
     text-align: center;
   }
@@ -104,6 +105,25 @@
     font-size: 1.1875rem;
     font-weight: 500;
     line-height: 1.5;
+  }
+
+  .sound {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.5rem, calc(50% - 30rem));
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-soft-ink);
+  }
+  .sound svg {
+    width: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   /* The letter scrolls inside the page. The page itself never does. */
@@ -148,10 +168,11 @@
 
   /* While someone writes, the rest of the page steps back. */
   .wordmark,
+  .sound,
   .quiet-links {
     transition: opacity 1.1s;
   }
-  .page[data-quiet] :is(.wordmark, .quiet-links):not(:focus-within) {
+  .page[data-quiet] :is(.wordmark, .sound, .quiet-links):not(:focus-within) {
     opacity: 0;
   }
 
@@ -245,6 +266,69 @@
   }
   textarea:focus ~ .invitation i {
     display: none;
+  }
+
+  /*
+   * A pencil stands in for the caret once its script runs. It waits beside the
+   * question, so nothing has to make room for it.
+   */
+  textarea.letter-text[data-drawn-caret] {
+    caret-color: transparent;
+  }
+  textarea[data-drawn-caret] ~ .invitation p {
+    translate: none;
+  }
+  textarea[data-drawn-caret] ~ .invitation i {
+    display: inline-block;
+    background: none;
+    animation: none;
+  }
+  .writing {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .writing > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .writing-cover {
+    background: linear-gradient(90deg, transparent, #fff 4px);
+  }
+  .writing-line {
+    width: 2.5px;
+    margin-left: -1px;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+  .writing-line::before {
+    content: "";
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--color-caret);
+    transform-origin: 50% 100%;
+  }
+  .writing-pencil {
+    opacity: 0;
+    transition: opacity 400ms;
+  }
+  /* The point of the pencil is at 4, 4 of 64. */
+  .writing-pencil canvas {
+    display: block;
+    width: 2.16rem;
+    height: 2.16rem;
+    margin: -0.135rem;
+    transform-origin: 0.135rem 0.135rem;
+  }
+  .writing[data-shows="line"] .writing-line,
+  .writing[data-shows="pencil"] .writing-pencil {
+    opacity: 1;
+  }
+  .writing[data-shows="line"][data-waiting] .writing-line::before {
+    animation: breathe 3.2s ease-in-out infinite;
   }
 
   /* --- What can be done ---------------------------------------------------- */
@@ -607,6 +691,12 @@
   from {
     opacity: 0;
     pointer-events: none;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.22;
+    transform: scaleY(0.62);
   }
 }
 @keyframes blink {

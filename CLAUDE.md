@@ -9,8 +9,9 @@ A small, private web experience for writing a letter and letting it go. See READ
 - The look is white paper with a small pencil drawing: two friends and a cat, seen from behind. No branch, no scenery. Everything sits on one middle line and stays very sparse; the owner asked for this twice.
 - Mali is the handwriting, for the letter and what can be pressed. Anuphan is for small print. Small text keeps 4.5:1 contrast.
 - Motion is slow and never pops up. It stops with reduced motion and never delays writing.
-- There is no sound. If it ever comes back, it is off until someone turns it on.
-- Do not widen the scope without asking. Words turning to dust and leaves is the only release effect.
+- A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.
+- The only sound is the scratch of the pencil. It is off until someone turns it on, and nothing remembers the choice.
+- Do not widen the scope without asking. Words turning into birds is the only release effect.
 
 ## Privacy, not negotiable
 
