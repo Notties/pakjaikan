@@ -104,17 +104,17 @@ test("the whole journey, then another empty letter", async ({ page }) => {
 test("the journey works in Thai", async ({ page }) => {
   await page.goto("/th");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
-  await page.getByLabel("จดหมายของคุณ").fill("เรื่องสมมติที่ไม่เคยเล่า");
-  await button(page, "กดค้างเพื่อปล่อย").click();
-  await expect(page.getByText("ปล่อยแล้วเอากลับมาไม่ได้")).toBeVisible();
+  await page.getByLabel("เขียนตรงนี้").fill("เรื่องสมมติที่ไม่เคยเล่า");
+  await button(page, "กดค้างไว้เพื่อปล่อยไป").click();
+  await expect(page.getByText("ปล่อยไปแล้ว จะเอากลับมาไม่ได้นะ")).toBeVisible();
   await page.waitForTimeout(A_MOMENT);
-  await button(page, "กดอีกครั้งเพื่อปล่อย").click();
+  await button(page, "กดอีกครั้งเพื่อปล่อยไป").click();
   await button(page, "ข้าม").click();
   await expect(
     page.getByRole("heading", { name: "บางเรื่อง วางไว้ตรงนี้ก็ได้" }),
   ).toBeVisible();
-  await button(page, "เขียนอีกฉบับ").click();
-  await expect(page.getByLabel("จดหมายของคุณ")).toHaveValue("");
+  await button(page, "เขียนอีกเรื่อง").click();
+  await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue("");
 });
 
 test("words typed before the page has finished loading are kept", async ({ page }) => {
@@ -215,9 +215,9 @@ test("the draft survives a language switch and a look at privacy", async ({ page
   await expect(letter(page)).toHaveValue(LETTER);
 
   await page.getByRole("link", { name: "ไทย" }).click();
-  await expect(page.getByLabel("จดหมายของคุณ")).toHaveValue(LETTER);
+  await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue(LETTER);
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
-  await expect(page).toHaveTitle(/จดหมายที่ไม่ได้ส่ง/);
+  await expect(page).toHaveTitle(/เขียนเรื่องในใจ/);
 });
 
 test("a sheet slides up slowly over the letter, and Escape puts it away", async ({ page }) => {
@@ -627,7 +627,7 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByRole("link", { name: "1323" })).toBeVisible();
   await page.getByRole("link", { name: "กลับไปหน้าเขียน" }).click();
-  await expect(page.getByLabel("จดหมายของคุณ")).toBeVisible();
+  await expect(page.getByLabel("เขียนตรงนี้")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(missing).toEqual([]);
 });
@@ -653,8 +653,8 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
       expect(await fits(), `${path} at ${width}`).toBe(true);
     }
     await page.goto("/th");
-    await page.getByLabel("จดหมายของคุณ").fill("ยาว".repeat(300) + "x".repeat(300));
-    await button(page, "กดค้างเพื่อปล่อย").click();
+    await page.getByLabel("เขียนตรงนี้").fill("ยาว".repeat(300) + "x".repeat(300));
+    await button(page, "กดค้างไว้เพื่อปล่อยไป").click();
     expect(await fits(), `asking at ${width}`).toBe(true);
     page.once("dialog", (dialog) => dialog.accept());
   }
