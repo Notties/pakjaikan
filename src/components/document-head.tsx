@@ -1,0 +1,32 @@
+const isDev = process.env.NODE_ENV === "development";
+
+/**
+ * The browser enforces this even if a dependency misbehaves: the page may only
+ * talk to its own origin, and no form may be submitted anywhere. Next.js needs
+ * inline scripts in a static export, so `script-src` cannot be stricter here.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "form-action 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+].join("; ");
+
+export function DocumentHead({ children }: { children?: React.ReactNode }) {
+  return (
+    // This is the App Router document head, which the rule mistakes for a page.
+    // eslint-disable-next-line @next/next/no-head-element
+    <head>
+      <meta
+        httpEquiv="Content-Security-Policy"
+        content={CONTENT_SECURITY_POLICY}
+      />
+      {children}
+    </head>
+  );
+}

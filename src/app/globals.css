@@ -1,1 +1,563 @@
 @import "tailwindcss";
+
+/*
+ * One family name per role, one file per script. The browser only downloads
+ * the script a page uses. Thai is scaled down to sit beside Cormorant's small
+ * lowercase, because people mix both languages inside one letter.
+ */
+@font-face {
+  font-family: "Letter";
+  src: url("../fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-200B, U+200E-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Letter";
+  src: url("../fonts/noto-serif-thai-thai-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 82%;
+  unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Interface";
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-200B, U+200E-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Interface";
+  src: url("../fonts/noto-sans-thai-thai-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
+@theme {
+  --color-paper: #f5f1e8;
+  --color-sheet: #faf8f3;
+  --color-ink: #302d28;
+  --color-muted: #6b645a;
+  --color-sage: #82927d;
+  /* Sage is 2.9:1 on paper, so text and buttons use this deeper cut of it. */
+  --color-sage-deep: #4d5b49;
+  --color-sand: #ddd4c4;
+
+  --font-letter: "Letter", "Times New Roman", serif;
+  --font-interface: "Interface", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-interface);
+    line-height: 1.65;
+    -webkit-text-size-adjust: 100%;
+    /* Keeps the line being written clear of the bottom edge. */
+    scroll-padding-bottom: 7rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sage-deep);
+    outline-offset: 4px;
+  }
+
+  /* Headings take focus for screen readers when the screen changes. */
+  [data-stage-heading]:focus {
+    outline: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .site-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: max(1.25rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 4rem) 1rem;
+    min-height: 4.5rem;
+  }
+
+  .wordmark {
+    font-family: var(--font-letter);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .languages {
+    display: flex;
+    gap: 0.25rem;
+    font-size: 0.9375rem;
+  }
+  .languages a {
+    padding: 0.625rem 0.5rem;
+    color: var(--color-muted);
+  }
+  .languages a[aria-current] {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-sage);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+
+  /* --- Paper ------------------------------------------------------------ */
+
+  .sheet {
+    background-color: var(--color-sheet);
+    /* Two soft creases, as if it had once been folded for an envelope. */
+    background-image:
+      linear-gradient(
+        to bottom,
+        transparent calc(33.3% - 14px),
+        rgb(120 104 76 / 0.035) 33.3%,
+        rgb(255 255 255 / 0.3) calc(33.3% + 1px),
+        transparent calc(33.3% + 16px),
+        transparent calc(66.6% - 14px),
+        rgb(120 104 76 / 0.035) 66.6%,
+        rgb(255 255 255 / 0.3) calc(66.6% + 1px),
+        transparent calc(66.6% + 16px)
+      ),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .26 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E");
+    box-shadow:
+      0 1px 2px rgb(70 58 38 / 0.1),
+      0 10px 28px rgb(70 58 38 / 0.12);
+  }
+
+  .salutation {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    font-family: var(--font-letter);
+    font-size: clamp(1.75rem, 1.5rem + 1.2vw, 2.25rem);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  /* --- Welcome ---------------------------------------------------------- */
+
+  .welcome {
+    position: relative;
+    display: grid;
+    flex: 1;
+    overflow: clip;
+    padding-inline: clamp(1.25rem, 5vw, 4rem);
+  }
+  .welcome-words {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(1.5rem, 9vh, 7rem) 2.5rem;
+  }
+  .display {
+    max-width: 9ch;
+    font-family: var(--font-letter);
+    font-size: clamp(3.75rem, 2.2rem + 7.6vw, 8.5rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 0.92;
+    white-space: pre-line;
+  }
+  :lang(th) .display {
+    max-width: none;
+    font-size: clamp(3.25rem, 2rem + 5.6vw, 6.75rem);
+    letter-spacing: 0;
+    line-height: 1.32;
+  }
+  .lede {
+    margin-top: 1.5rem;
+    max-width: 26ch;
+    font-family: var(--font-letter);
+    font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+    font-weight: 500;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .welcome .button-primary {
+    margin-top: 2rem;
+  }
+  .note {
+    margin-top: 1.5rem;
+    max-width: 38ch;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+  .quiet-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  .quiet-links a {
+    padding-block: 0.625rem;
+    color: var(--color-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--color-sand);
+    text-underline-offset: 0.3em;
+  }
+  .quiet-links a:hover {
+    color: var(--color-ink);
+  }
+
+  .welcome-sheet {
+    view-transition-name: sheet;
+    height: 9rem;
+    margin-inline: auto -3rem;
+    margin-bottom: -1.5rem;
+    width: min(100%, 24rem);
+    padding: 1.5rem 1.75rem;
+    transform: rotate(-2deg);
+  }
+  .blank-name {
+    flex: 1;
+    max-width: 11rem;
+    border-bottom: 1.5px solid var(--color-sand);
+  }
+
+  @media (min-width: 60rem) {
+    .welcome {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+    .welcome-sheet {
+      align-self: end;
+      justify-self: end;
+      width: min(34rem, 100%);
+      height: min(74svh, 44rem);
+      margin: 0 clamp(0rem, 3vw, 5rem) -7rem 0;
+      padding: 3.5rem 3.5rem;
+    }
+  }
+
+  /* --- Writing and review ------------------------------------------------ */
+
+  .letter-stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+  .letter-sheet {
+    view-transition-name: sheet;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 20rem;
+    padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 6vw, 4.5rem);
+  }
+  .salutation input {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 1.5px solid var(--color-sand);
+    background: transparent;
+  }
+  .salutation input:focus {
+    border-color: var(--color-sage-deep);
+    outline: none;
+  }
+  .letter-text {
+    margin-top: 1rem;
+    font-family: var(--font-letter);
+    font-size: clamp(1.4375rem, 1.35rem + 0.4vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  textarea.letter-text {
+    flex: 1;
+    width: 100%;
+    min-height: 12rem;
+    resize: none;
+    background: transparent;
+    caret-color: var(--color-sage-deep);
+    field-sizing: content;
+  }
+  /* The caret marks the place. A ring around a sheet of paper would not. */
+  textarea.letter-text:focus {
+    outline: none;
+  }
+  .letter-sheet ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem clamp(1.25rem, 5vw, 1.5rem);
+    background: var(--color-paper);
+  }
+  /* Only while reading: over a letter in progress it would hide the caret. */
+  .actions-pinned {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  .count {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .review-question {
+    padding: 0 clamp(1.25rem, 6vw, 4.5rem) 1.5rem;
+  }
+  .review-question p {
+    margin-top: 0.25rem;
+    max-width: 48ch;
+    color: var(--color-muted);
+  }
+  .heading {
+    font-family: var(--font-letter);
+    font-size: clamp(2rem, 1.7rem + 1.2vw, 2.75rem);
+    font-weight: 500;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 48rem) {
+    .letter-sheet {
+      min-height: 30rem;
+    }
+  }
+
+  /* --- Buttons ----------------------------------------------------------- */
+
+  .button-primary,
+  .button-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+  .button-primary {
+    padding: 0.625rem 1.5rem;
+    border-radius: 3px;
+    background: var(--color-sage-deep);
+    color: var(--color-sheet);
+  }
+  .button-primary:hover {
+    background: #3d4a3a;
+  }
+  .button-primary:disabled {
+    background: var(--color-sand);
+    color: #655e54;
+    cursor: default;
+  }
+  .button-quiet {
+    padding: 0.625rem 0.25rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-sage);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.35em;
+  }
+  .button-quiet:hover {
+    color: var(--color-sage-deep);
+  }
+
+  /* --- Dialog ------------------------------------------------------------ */
+
+  .dialog {
+    width: min(28rem, calc(100vw - 2.5rem));
+    margin: auto;
+    padding: 2rem;
+    background: var(--color-sheet);
+    color: var(--color-ink);
+    box-shadow: 0 18px 60px rgb(50 42 28 / 0.28);
+  }
+  .dialog::backdrop {
+    background: rgb(48 45 40 / 0.35);
+  }
+  .dialog p {
+    margin-top: 0.5rem;
+  }
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  /* --- Release ----------------------------------------------------------- */
+
+  .release-canvas,
+  .fading-sheet {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .fading-sheet {
+    animation: fade-out ease-in both;
+  }
+  .fading-sheet > * {
+    position: absolute;
+  }
+  .fading-line {
+    border-radius: 2px;
+    background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100%
+      3px no-repeat;
+    opacity: 0.35;
+  }
+  /* Away from "Let it go", so a double click cannot also skip. */
+  .skip {
+    position: fixed;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    translate: -50%;
+    padding-inline: 1rem;
+    animation: fade-in 400ms 600ms both;
+  }
+
+  /* --- Closure ----------------------------------------------------------- */
+
+  .closure {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2rem clamp(1.25rem, 5vw, 4rem) 6rem;
+  }
+  .closing-words {
+    max-width: 16ch;
+    font-family: var(--font-letter);
+    font-size: clamp(2.5rem, 1.8rem + 3.4vw, 4.75rem);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
+    text-wrap: balance;
+    white-space: pre-line;
+    animation: fade-in 800ms both;
+  }
+  :lang(th) .closing-words {
+    max-width: 18ch;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .closure-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin-top: 2.5rem;
+    animation: fade-in 800ms 700ms both;
+  }
+  .closure-support {
+    margin-top: 1.5rem;
+    animation: fade-in 800ms 700ms both;
+  }
+
+  /* --- Privacy, language door, not found --------------------------------- */
+
+  .prose {
+    width: 100%;
+    max-width: 44rem;
+    padding: clamp(1rem, 5vh, 3rem) clamp(1.25rem, 5vw, 4rem) 5rem;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+  .prose-title {
+    font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+    line-height: 1.15;
+  }
+  :lang(th) .prose-title {
+    line-height: 1.4;
+  }
+  .prose section {
+    margin-top: 2.5rem;
+  }
+  .prose h2 {
+    font-family: var(--font-letter);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .prose p {
+    margin-top: 0.5rem;
+    max-width: 62ch;
+  }
+  .prose section a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .support {
+    scroll-margin-top: 2rem;
+    padding: 1.75rem clamp(1.25rem, 5vw, 2rem);
+    background: var(--color-sheet);
+  }
+  .prose-back {
+    margin-top: 2.5rem;
+  }
+
+  .door {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    min-height: 100svh;
+    padding: 2rem clamp(1.25rem, 8vw, 6rem);
+  }
+  .door-mark {
+    font-size: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+  }
+  .door-links {
+    display: flex;
+    gap: 2rem;
+    font-size: 1.125rem;
+  }
+  .door-links a {
+    padding-block: 0.75rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-sage);
+    text-underline-offset: 0.35em;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-group(sheet) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing-words,
+  .closure-actions,
+  .closure-support,
+  .skip {
+    animation-duration: 200ms;
+    animation-delay: 0ms;
+  }
+}

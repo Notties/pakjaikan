@@ -1,34 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Unsent
 
-## Getting Started
+A quiet place to write a letter you won't send, then let it go. Thai and English.
 
-First, run the development server:
+Welcome → Write → Read it over → Dissolve → Closing words
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run it
+
+Needs [Bun](https://bun.sh) for packages and scripts, and Node.js 20.9 or newer to run Next.js.
+
+```sh
+bun install
+bun run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+| --- | --- |
+| `bun run build` | Builds the static site into `out/` |
+| `bun run preview` | Serves `out/` on http://127.0.0.1:4173 |
+| `bun run test` | Unit tests for the letter's state |
+| `bun run test:e2e` | Browser tests against `out/`, so build first |
+| `bun run lint`, `bun run typecheck` | Static checks |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Use `bun run test`, not `bun test`: the bare command also picks up the Playwright files.
 
-## Learn More
+Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug on Windows
+([vercel/next.js#89530](https://github.com/vercel/next.js/issues/89530)).
 
-To learn more about Next.js, take a look at the following resources:
+## How it is put together
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/features/unsent/model` holds the Zustand store. Every action names the stages it may run from.
+- `src/features/unsent/components` has one file per screen.
+- `src/features/unsent/effects` measures the letter and draws the dissolve.
+- `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
+- `src/app/(entry)` is `/`, which sends people to `/th/` or `/en/`. `src/app/[lang]` is everything else.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### The dissolve
 
-## Deploy on Vercel
+When a letter is released, the page measures the sheet and the rectangle of each line, and the text is
+cleared from state in the same step. The canvas only ever receives those shapes. It draws marks of the same
+length and crumbles them from the last line up, so the name goes last. With reduced motion, or if canvas is
+unavailable, the sheet fades instead.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Privacy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The letter lives in memory only. Nothing is written to storage, cookies, URLs or logs.
+- The site is static files, so there is no server code to receive a letter.
+- A Content Security Policy stops the page from contacting any other site.
+- Spellcheck, autocomplete and autocorrect are off on the letter.
+
+Limits: browsers, extensions, keyboards and operating systems are outside the site's control, and memory is
+released rather than securely erased. The privacy page says so too. Keep those words accurate.
+
+## Deploying
+
+Upload `out/` to any static host. Set `NEXT_PUBLIC_SITE_URL` when building so share previews have full URLs.
+
+## Fonts
+
+Cormorant Garamond, Inter, Noto Serif Thai and Noto Sans Thai, under the SIL Open Font License. The licences
+are in `src/fonts`.

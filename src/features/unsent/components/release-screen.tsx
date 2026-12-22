@@ -1,0 +1,49 @@
+import { useEffect, useRef, useState } from "react";
+import type { Dictionary } from "@/i18n/dictionary";
+import { startDissolve } from "../effects/dissolve";
+import { prefersReducedMotion } from "../effects/sheet-transition";
+import { useUnsent } from "../model/unsent.store";
+import { FadingSheet } from "./fading-sheet";
+
+export function ReleaseScreen({ dict }: { dict: Dictionary }) {
+  const trace = useUnsent((state) => state.trace);
+  const { finishRelease } = useUnsent.getState();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [fadeOnly, setFadeOnly] = useState(prefersReducedMotion);
+
+  useEffect(() => {
+    if (fadeOnly || !trace || !canvas.current) return;
+    try {
+      return startDissolve(canvas.current, trace, finishRelease);
+    } catch {
+      // The letter is already gone from state, so only the visual changes.
+      const fallback = requestAnimationFrame(() => setFadeOnly(true));
+      return () => cancelAnimationFrame(fallback);
+    }
+  }, [fadeOnly, trace, finishRelease]);
+
+  return (
+    <>
+      <p
+        data-stage-heading
+        tabIndex={-1}
+        role="status"
+        className="sr-only"
+      >
+        {dict.releasing.status}
+      </p>
+      {fadeOnly && trace ? (
+        <FadingSheet trace={trace} onDone={finishRelease} />
+      ) : (
+        <canvas ref={canvas} aria-hidden="true" className="release-canvas" />
+      )}
+      <button
+        type="button"
+        className="button-quiet skip"
+        onClick={finishRelease}
+      >
+        {dict.releasing.skip}
+      </button>
+    </>
+  );
+}
