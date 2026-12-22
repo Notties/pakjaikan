@@ -56,14 +56,5 @@ export function useOpening(name: RefObject<HTMLElement | null>) {
 
   useEffect(() => () => clearTimeout(arriving.current), []);
 
-  useEffect(() => {
-    if (stage !== "playing") return;
-    const skip = (event: KeyboardEvent) => {
-      if (event.key === "Escape") getScene()?.hurry();
-    };
-    document.addEventListener("keydown", skip);
-    return () => document.removeEventListener("keydown", skip);
-  }, [stage]);
-
   return stage;
 }

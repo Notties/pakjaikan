@@ -29,7 +29,7 @@ export interface Dictionary {
     remaining: string;
     full: string;
   };
-  releasing: { status: string; skip: string };
+  releasing: { status: string };
   closing: { messages: string[]; another: string };
   links: { privacy: string };
   privacy: {

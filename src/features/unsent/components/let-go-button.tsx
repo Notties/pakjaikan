@@ -5,8 +5,8 @@ import { clamp } from "../effects/math";
 import { steady } from "../effects/scene/pencil";
 
 /** Seconds to hold before the letter goes, and to settle back after lifting. */
-const HOLD = 1.5;
-const SETTLE = 0.45;
+const HOLD = 2.6;
+const SETTLE = 0.9;
 /** Milliseconds. A shorter press is a tap, which asks instead. */
 const TAP = 320;
 /** A second tap sooner than this is a double tap, not an answer. */

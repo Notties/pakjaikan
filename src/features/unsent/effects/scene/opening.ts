@@ -11,8 +11,6 @@ const ENDS = 8.3;
 /** When the birds land and become the name. */
 const BIRDS_LAND = 4.8;
 const BIRDS = 30;
-/** How much faster it goes once someone does not want to wait. */
-const HURRY = 6;
 
 export interface Stage {
   width: number;
@@ -103,7 +101,6 @@ export function createOpening(stage: Stage, name: HTMLElement, onInvite: () => v
     : clamp((small * 0.52) / (34 * scale), 4, 11);
 
   let time = 0;
-  let speed = 1;
   let invited = false;
   let flock: FlockBird[] | null = null;
   let eyes: readonly [number, number] = [0, 0];
@@ -137,14 +134,11 @@ export function createOpening(stage: Stage, name: HTMLElement, onInvite: () => v
     : mix(0.5, 1, smooth(span(time, 4.95, 5.6)));
 
   return {
-    hurry() {
-      speed = HURRY;
-    },
     get over() {
       return time > ENDS;
     },
     advance(dt: number): Moment {
-      time += dt * speed;
+      time += dt;
       if (!flock && time > BIRDS_LAND - 2.7) {
         placeName(1, 0);
         flock = gather(name, stage);

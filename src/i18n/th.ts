@@ -41,7 +41,6 @@ export const th: Dictionary = {
   },
   releasing: {
     status: "กำลังปล่อยไป",
-    skip: "ข้าม",
   },
   closing: {
     messages: [

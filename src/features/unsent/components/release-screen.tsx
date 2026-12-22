@@ -51,9 +51,6 @@ export function ReleaseScreen({ text, onDone }: Props) {
         aria-hidden="true"
         data-testid="fading-letter"
       />
-      <button type="button" className="button-small skip" onClick={onDone}>
-        {text.skip}
-      </button>
     </>
   );
 }

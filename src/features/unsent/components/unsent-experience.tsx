@@ -5,7 +5,6 @@ import { PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
-import { getScene } from "../effects/scene/scene";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
 import { Letter } from "./letter";
@@ -66,15 +65,6 @@ export function UnsentExperience({ lang, dict }: Props) {
         data-opening={opening === "over" ? undefined : opening}
       >
         <SiteHeader name={dict.name} nameRef={name}>
-          {opening === "playing" && (
-            <button
-              type="button"
-              className="button-small skip-opening"
-              onClick={() => getScene()?.hurry()}
-            >
-              {dict.releasing.skip}
-            </button>
-          )}
           <SoundButton label={dict.sound} />
         </SiteHeader>
         <main ref={main} className="page-main">

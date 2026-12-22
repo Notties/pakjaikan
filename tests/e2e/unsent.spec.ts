@@ -31,11 +31,14 @@ const button = (page: Page, name: string) =>
 const closing = (page: Page) =>
   page.getByRole("heading", { name: "Some things can rest here." });
 
-/** Opens a page and waits until its opening is over. */
+/** Opens a page and ends its opening the way a visitor can: by writing. */
 async function arrive(page: Page, path = "/en") {
   await page.goto(path);
-  await page.getByRole("button", { name: /^(Skip|ข้าม)$/ }).click();
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await page.getByRole("textbox").fill("x");
+  await page.getByRole("textbox").fill("");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await expect(page.locator("[data-quiet]")).toHaveCount(0);
 }
 
 async function write(page: Page, content = LETTER) {
@@ -109,17 +112,16 @@ test("the journey works in Thai", async ({ page }) => {
   await expect(page.getByText("ปล่อยไปแล้ว จะเอากลับมาไม่ได้นะ")).toBeVisible();
   await page.waitForTimeout(A_MOMENT);
   await button(page, "กดอีกครั้งเพื่อปล่อยไป").click();
-  await button(page, "ข้าม").click();
   await expect(
     page.getByRole("heading", { name: "บางเรื่อง วางไว้ตรงนี้ก็ได้" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 12_000 });
   await button(page, "เขียนอีกเรื่อง").click();
   await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue("");
 });
 
 test("words typed before the page has finished loading are kept", async ({ page }) => {
   await page.route("**/*.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => setTimeout(resolve, 2500));
     await route.continue();
   });
   await page.goto("/en", { waitUntil: "commit" });
@@ -297,6 +299,18 @@ test("holding the button lets go, and lifting early does not", async ({ page }) 
   await expect(letter(page)).toHaveCount(0);
   await page.mouse.up();
   await expect(closing(page)).toBeVisible({ timeout: 12_000 });
+});
+
+test("flowers open while the button is held, and close when it is lifted", async ({ page }) => {
+  await write(page);
+  await page.waitForTimeout(1500);
+  const before = await inkOnScene(page);
+  await pressDown(page);
+  await page.waitForTimeout(1900);
+  expect(await inkOnScene(page)).toBeGreaterThan(before * 1.05);
+  await page.mouse.up();
+  await expect(letter(page)).toHaveValue(LETTER);
+  await expect.poll(() => inkOnScene(page)).toBeLessThan(before * 1.03);
 });
 
 /** What stands in for the caret, and where its point or its line is. */
@@ -571,9 +585,10 @@ test("the keyboard alone can finish the journey", async ({ page }, info) => {
   await expect(button(page, "Press again to let go")).toBeFocused();
   await page.waitForTimeout(A_MOMENT);
   await page.keyboard.press("Enter");
+  await expect(closing(page)).toBeFocused({ timeout: 12_000 });
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(closing(page)).toBeVisible({ timeout: 2000 });
+  await expect(letter(page)).toBeFocused();
 });
 
 test("the letter is never sent, stored, logged or put in the URL", async ({
@@ -690,7 +705,6 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
       await expect(wordmark(page)).toHaveCSS("transform", "none");
       await expect(wordmark(page)).toHaveCSS("mask-image", "none");
       await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
-      await expect(button(page, "Skip")).toHaveCount(0);
       expect(errors).toEqual([]);
     });
 
@@ -749,11 +763,18 @@ test("writing during the opening ends it and keeps the words", async ({ page }) 
   await expect(letter(page)).toHaveValue("Fictional");
 });
 
-test("the opening can be skipped with the keyboard", async ({ page }) => {
+test("nothing offers to skip, before or after letting go", async ({ page }) => {
   await page.goto("/en");
   await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await expect(page.getByRole("button", { name: /skip/i })).toHaveCount(0);
+  await page.mouse.click(20, 200);
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 4000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await letter(page).fill(LETTER);
+  await release(page);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("button", { name: /skip/i })).toHaveCount(0);
 });
 
 test("the opening plays once, not again in the other language", async ({ page }) => {

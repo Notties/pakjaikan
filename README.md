@@ -45,8 +45,8 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 ### The scene
 
 `effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` and
-`cat` who is there, `garden` the tree, the lamp and the flowers, `leaves` the leaf that falls now and then, and `birds`
-the release. `scene` runs the clock: 20 to 30 drawings a second at rest, more only while something moves. The layout
+`cat` who is there, `garden` the tree, the lamp and the flowers, `leaves` the leaf that falls now and then, `birds`
+the release, and `meadow` the flowers that come with it. `scene` runs the clock: 20 to 30 drawings a second at rest, more only while something moves. The layout
 decides where the bench goes, and leaves it out when a phone's keyboard needs the room. The tree fades when words reach
 it. With reduced motion the scene is drawn once and stays still.
 
@@ -62,8 +62,8 @@ stretches, and `shadow` lays the outline of everything on the ground. `night` ha
 ### The opening
 
 `effects/scene/opening` starts close to the cat, steps back, and lets birds become the name. `use-opening` plays it
-once each time the site is loaded, because nothing is remembered. The letter can be written all along: the first word
-ends the opening, and a press anywhere hurries it. It does not play with reduced motion, or without room for the bench.
+once each time the site is loaded, because nothing is remembered. The letter can be written all along, and the first word
+ends the opening. There is no skip button, because the owner asked for none. It does not play with reduced motion, or without room for the bench.
 
 ### The pencil
 
@@ -81,6 +81,10 @@ A short letter sits in the middle and grows both ways. When it outgrows its spac
 scrolls, and older lines fade towards the top. They come back when someone scrolls up.
 
 ### Letting go
+
+Holding the button for 2.6 seconds lets the letter go. Flowers open along the ground meanwhile and their petals rise
+past the words; by night some of them are small lights. Lifting early closes them again. After a tap or a key they open
+as the letter leaves.
 
 When a letter is released, `letter-picture` draws the words that are on screen onto a canvas, and the text is
 cleared from state in the same step. The scene receives that picture, never the text. It reads where there is ink,
@@ -102,7 +106,8 @@ released rather than securely erased. The privacy page says so too. Keep those w
 The site is meant for Vercel, which needs no settings beyond the repository. Canonical links, the sitemap and share
 pictures use the production domain from `VERCEL_PROJECT_PRODUCTION_URL`, so keep "Enable access to System Environment
 Variables" on in the project. Set `NEXT_PUBLIC_SITE_URL`, such as `https://example.com`, to choose another domain. It
-is read when the site is built, so build again after a change.
+is read when the site is built, so build again after a change. `.env.example` lists every setting; copy it to
+`.env.local` to use one on your own computer.
 
 ## Search
 

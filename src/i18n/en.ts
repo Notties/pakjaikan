@@ -41,7 +41,6 @@ export const en: Dictionary = {
   },
   releasing: {
     status: "Letting it go",
-    skip: "Skip",
   },
   closing: {
     messages: [

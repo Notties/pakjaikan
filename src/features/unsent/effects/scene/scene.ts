@@ -9,6 +9,7 @@ import { createDoodles } from "./doodles";
 import { drawFriends, FRIENDS } from "./friends";
 import { drawGarden, drawLampPost, drawTree, GARDEN, MIDDLE, RISES } from "./garden";
 import { drawLeaves, dropLeaf } from "./leaves";
+import { createMeadow } from "./meadow";
 import { drawLampLit, drawMoth, drawSleep, drawSpecks, drawStars } from "./night";
 import { createOpening, type Moment, type Opening } from "./opening";
 import { createPencil, newSheet, type Pencil, showPaper, type Style } from "./pencil";
@@ -57,8 +58,6 @@ export interface Scene {
    * someone starts to write before that is over.
    */
   open: (name: HTMLElement, on: { onInvite: () => void; onCut: () => void }) => boolean;
-  /** Someone would rather not wait for the end of the opening. */
-  hurry: () => void;
 }
 
 let current: Scene | null = null;
@@ -88,6 +87,7 @@ export function startScene(
   const glow = createSunGlow(sky);
   const shadow = createShadow();
   const doodles = createDoodles();
+  const meadow = createMeadow();
 
   let { night } = useSky.getState();
   let sun = sunNow();
@@ -297,6 +297,7 @@ export function startScene(
     if (!still && hasRoom()) drawSpecks(ctx, { width, height, ground, night }, time, lit);
     falling = falling.filter((fall) => fall(ctx, time, dt, ground));
     doodles.paint(ctx, dt);
+    if (hasRoom()) meadow.paint(ctx, { width, height, ground, scale, night }, held, dt);
     leaving?.draw(ctx, leaving.time, width);
   };
 
@@ -405,7 +406,7 @@ export function startScene(
       value + (goal - value) * Math.min(1, dt * pace);
     const listening = now - typedAt < LISTENS;
     lean = toward(lean, listening ? 1 : 0, listening ? 2.2 : 0.6);
-    breeze = toward(breeze, leaving ? 1 : held * 0.5, 0.9);
+    breeze = toward(breeze, leaving ? 1 : held * 1.1, 0.9);
     const comfort = together || (leaving !== null && leaving.time > COMFORT);
     rest = clamp(rest + dt * (comfort ? 0.3 : -0.5));
     gaze = toward(gaze, looksAt, 2.4);
@@ -454,7 +455,8 @@ export function startScene(
     const pose = Math.floor(time * (lively ? PAGE_RATE : PEOPLE_RATE));
     const next = Math.floor(time * PAGE_RATE);
     const moves =
-      opening || before || leaving || guest || falling.length || doodles.any || held || lively;
+      opening || before || leaving || guest || falling.length || doodles.any ||
+      meadow.any || held || lively;
     if (moves || next !== shown) {
       shown = next;
       if (!opening && pose !== posed) {
@@ -496,8 +498,7 @@ export function startScene(
   };
 
   const onPress = (event: PointerEvent) => {
-    if (opening) return opening.play.hurry();
-    if (event.button || !isPaper(event)) return;
+    if (opening || event.button || !isPaper(event)) return;
     const now = performance.now() / 1000;
     const who = whoIsAt(event);
     if (!who) return doodles.draw(event.clientX, event.clientY);
@@ -551,6 +552,7 @@ export function startScene(
       held = 0;
       const mine = { draw: flyAway(picture, night), time: 0, onDone };
       leaving = mine;
+      if (hasRoom()) meadow.leave();
       return () => {
         if (leaving === mine) leaving = null;
       };
@@ -563,9 +565,6 @@ export function startScene(
       before = null;
       falling = [];
       return true;
-    },
-    hurry() {
-      opening?.play.hurry();
     },
   };
 
