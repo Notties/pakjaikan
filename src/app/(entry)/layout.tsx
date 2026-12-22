@@ -8,10 +8,10 @@ export const metadata: Metadata = {
   title: "Unsent",
   description: "Words we never said. คำที่ไม่เคยได้พูด",
   alternates: { ...languageAlternates("th"), canonical: "/" },
-  openGraph: { images: ["/og-en.png"] },
+  openGraph: { images: ["/og-en.jpg"] },
 };
 
-export const viewport: Viewport = { themeColor: "#F5F1E8" };
+export const viewport: Viewport = { themeColor: "#EEF3F5" };
 
 export default function EntryLayout({ children }: LayoutProps<"/">) {
   return (

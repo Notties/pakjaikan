@@ -4,7 +4,7 @@ import Link from "next/link";
 export function LanguageDoor() {
   return (
     <main className="door">
-      <h1 className="wordmark door-mark">unsent.</h1>
+      <h1 className="wordmark door-mark">unsent</h1>
       <p className="door-links">
         <Link href="/th/" lang="th" hrefLang="th">
           ภาษาไทย

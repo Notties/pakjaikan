@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { DocumentHead } from "@/components/document-head";
 import { DraftGuard } from "@/features/unsent/components/draft-guard";
-import { Sky } from "@/features/unsent/components/sky";
+import { FogBackdrop } from "@/features/unsent/components/fog-backdrop";
 import { getDictionary, isLang, LANGS } from "@/i18n";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
@@ -12,7 +12,7 @@ export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
 export const viewport: Viewport = {
-  themeColor: "#1F3448",
+  themeColor: "#EEF3F5",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -35,7 +35,7 @@ export async function generateMetadata({
       title: meta.title,
       description: meta.description,
       locale: lang === "th" ? "th_TH" : "en_US",
-      images: [{ url: `/og-${lang}.png`, width: 1200, height: 630, alt: meta.title }],
+      images: [{ url: `/og-${lang}.jpg`, width: 1200, height: 630, alt: meta.title }],
     },
     twitter: { card: "summary_large_image" },
   };
@@ -53,7 +53,7 @@ export default async function LangLayout({
       <DocumentHead />
       <body>
         <DraftGuard />
-        <Sky />
+        <FogBackdrop />
         {children}
       </body>
     </html>

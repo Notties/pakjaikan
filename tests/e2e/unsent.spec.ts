@@ -17,31 +17,47 @@ async function write(page: Page, content = LETTER) {
 }
 
 async function release(page: Page) {
-  await button(page, "Let it go").click();
+  await button(page, "Hold to let go").click();
   await page.waitForTimeout(A_MOMENT);
-  await button(page, "Yes, let it go").click();
+  await button(page, "Press again to let go").click();
 }
+
+async function pressDown(page: Page) {
+  const box = (await button(page, "Hold to let go").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+}
+
+const withoutWebGL = (page: Page) =>
+  page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof getContext>
+    ) {
+      return args[0] === "webgl2" ? null : getContext.apply(this, args);
+    } as typeof getContext;
+  });
 
 test("the page opens ready to write", async ({ page }, info) => {
   await page.goto("/en/");
-  await expect(page.getByText("Dear you,")).toBeVisible();
-  await expect(button(page, "Let it go")).toBeDisabled();
+  await expect(page.getByText("What is still on your mind?")).toBeVisible();
+  await expect(button(page, "Hold to let go")).toBeDisabled();
   if (info.project.name === "phone") await letter(page).tap();
   await expect(letter(page)).toBeFocused();
 
   await page.keyboard.type("Fictional");
   await expect(letter(page)).toHaveValue("Fictional");
-  await expect(page.getByText("Dear you,")).toBeHidden();
-  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(page.getByText("What is still on your mind?")).toBeHidden();
+  await expect(button(page, "Hold to let go")).toBeEnabled();
 
   await letter(page).fill("");
-  await expect(page.getByText("Dear you,")).toBeVisible();
+  await expect(page.getByText("What is still on your mind?")).toBeVisible();
 });
 
-test("the whole journey, then another empty letter", async ({ page }) => {
+test("the whole journey, then another empty letter", { tag: "@fog" }, async ({ page }) => {
   await write(page);
   await release(page);
-  await expect(page.locator("canvas")).toBeVisible();
   await expect(letter(page)).toHaveCount(0);
   await expect(closing(page)).toBeFocused({ timeout: 8000 });
 
@@ -54,10 +70,10 @@ test("the journey works in Thai", async ({ page }) => {
   await page.goto("/th/");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await page.getByLabel("จดหมายของคุณ").fill("เรื่องสมมติที่ไม่เคยเล่า");
-  await button(page, "ปล่อยไป").click();
+  await button(page, "กดค้างเพื่อปล่อย").click();
   await expect(page.getByText("ปล่อยแล้วเอากลับมาไม่ได้")).toBeVisible();
   await page.waitForTimeout(A_MOMENT);
-  await button(page, "ปล่อยเลย").click();
+  await button(page, "กดอีกครั้งเพื่อปล่อย").click();
   await button(page, "ข้าม").click();
   await expect(
     page.getByRole("heading", { name: "บางเรื่อง วางไว้ตรงนี้ก็ได้" }),
@@ -73,9 +89,9 @@ test("words typed before the page has finished loading are kept", async ({ page 
   });
   await page.goto("/en/", { waitUntil: "commit" });
   await letter(page).pressSequentially("Fictional");
-  await expect(page.getByText("Dear you,")).toBeHidden();
-  await expect(button(page, "Let it go")).toBeDisabled();
-  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(page.getByText("What is still on your mind?")).toBeHidden();
+  await expect(button(page, "Hold to let go")).toBeDisabled();
+  await expect(button(page, "Hold to let go")).toBeEnabled();
   await expect(letter(page)).toHaveValue("Fictional");
 });
 
@@ -102,39 +118,39 @@ test("words typed at the very moment the page starts up are kept", async ({ page
     } as typeof Object.defineProperty;
   });
   await page.goto("/en/");
-  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(button(page, "Hold to let go")).toBeEnabled();
   await expect(letter(page)).toHaveValue("Fictional");
 });
 
 test("a blank letter cannot be released", async ({ page }) => {
   await write(page, "  \n  ");
-  await expect(button(page, "Let it go")).toBeDisabled();
+  await expect(button(page, "Hold to let go")).toBeDisabled();
 });
 
 test("one press only asks, and the letter can still be edited", async ({ page }) => {
   await write(page);
   const warning = page.getByText("Once it's gone, it can't come back.");
 
-  await button(page, "Let it go").click();
+  await button(page, "Hold to let go").click();
   await expect(warning).toBeVisible();
   await button(page, "Keep writing").click();
   await expect(warning).toHaveCount(0);
   await expect(letter(page)).toBeFocused();
 
-  await button(page, "Let it go").click();
+  await button(page, "Hold to let go").click();
   await letter(page).press("End");
   await expect(warning).toHaveCount(0);
   await expect(letter(page)).toHaveValue(LETTER);
 
-  await button(page, "Let it go").click();
+  await button(page, "Hold to let go").click();
   await page.keyboard.press("Escape");
   await expect(warning).toHaveCount(0);
 });
 
 test("a double click asks instead of releasing", async ({ page }) => {
   await write(page);
-  await button(page, "Let it go").dblclick();
-  await expect(button(page, "Yes, let it go")).toBeVisible();
+  await button(page, "Hold to let go").dblclick();
+  await expect(button(page, "Press again to let go")).toBeVisible();
   await expect(letter(page)).toHaveValue(LETTER);
 });
 
@@ -143,7 +159,7 @@ test("a long letter keeps the last line and the button in view", async ({ page }
   await letter(page).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("Fictional end");
-  await expect(button(page, "Let it go")).toBeInViewport({ ratio: 1 });
+  await expect(button(page, "Hold to let go")).toBeInViewport({ ratio: 1 });
   const { below, pageScrolls } = await page.evaluate(() => {
     const field = document.querySelector("textarea")!;
     return {
@@ -151,15 +167,11 @@ test("a long letter keeps the last line and the button in view", async ({ page }
       pageScrolls: document.documentElement.scrollHeight > innerHeight,
     };
   });
-  // What is left to scroll is only the empty margin under the last line.
-  const margin = await letter(page).evaluate((field) =>
-    parseFloat(getComputedStyle(field).paddingBottom),
-  );
-  expect(below).toBeLessThanOrEqual(margin);
+  expect(below).toBeLessThanOrEqual(2);
   expect(pageScrolls).toBe(false);
 });
 
-test("the draft survives a language switch and a look at privacy", async ({ page }) => {
+test("the draft survives a language switch and a look at privacy", { tag: "@fog" }, async ({ page }) => {
   await write(page);
   await page.getByRole("link", { name: "Privacy" }).click();
   await page.getByRole("link", { name: "Back to Unsent" }).click();
@@ -191,89 +203,195 @@ for (const place of ["the letter", "the privacy page"]) {
   });
 }
 
-test("the sky darkens while writing and keeps a star for each letter", async ({ page }) => {
-  await page.goto("/en/");
-  const sky = page.locator(".sky");
-  const stars = page.getByTestId("letter-star");
-  await expect(sky).toHaveAttribute("data-night", "0");
-  await letter(page).fill("Fictional. ".repeat(10));
-  const partly = Number(await sky.getAttribute("data-night"));
-  expect(partly).toBeGreaterThan(0.2);
-  expect(partly).toBeLessThan(0.9);
+test("holding the button lets go, and lifting early does not", { tag: "@fog" }, async ({ page }) => {
+  await write(page);
+  const warning = page.getByText("Once it's gone, it can't come back.");
+  await pressDown(page);
+  await expect(button(page, "Keep holding")).toBeVisible();
+  await expect(warning).toBeVisible();
+  await page.waitForTimeout(A_MOMENT);
+  await page.mouse.up();
+  await expect(warning).toHaveCount(0);
+  await expect(letter(page)).toHaveValue(LETTER);
+  await expect(letter(page)).toHaveCSS("opacity", "1");
 
-  for (const count of [1, 2]) {
-    await letter(page).fill("Fictional");
-    await release(page);
-    await expect(sky).toHaveAttribute("data-night", "1");
-    await button(page, "Skip").click();
-    await expect(stars).toHaveCount(count);
-    await button(page, "Write another letter").click();
-  }
+  await pressDown(page);
+  await expect(letter(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(closing(page)).toBeVisible({ timeout: 8000 });
 });
 
-test("writing works while the letter is still unfolding", async ({ page }) => {
+test("the page goes quiet while someone writes", async ({ page }) => {
   await page.goto("/en/");
-  await expect(page.locator(".unfolds")).toBeVisible();
+  const support = page.getByRole("navigation").filter({ hasText: "Privacy" });
+  await letter(page).pressSequentially("Fictional");
+  await expect(support).toHaveCSS("opacity", "0");
+  await expect(support).toHaveCSS("opacity", "1");
+});
+
+test("an empty page asks something else after a while", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/en/");
+  await expect(page.getByText("What is still on your mind?")).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(page.getByText("To someone you no longer talk to")).toBeVisible();
+});
+
+test("the wind is off until someone turns it on", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.AudioContext;
+    const seen = window as unknown as { sounds: number };
+    seen.sounds = 0;
+    window.AudioContext = class extends Real {
+      constructor() {
+        super();
+        seen.sounds++;
+      }
+    };
+  });
+  const sounds = () =>
+    page.evaluate(() => (window as unknown as { sounds: number }).sounds);
+  const wind = button(page, "Wind sound");
+  await write(page);
+  await expect(wind).toHaveAttribute("aria-pressed", "false");
+  expect(await sounds()).toBe(0);
+
+  await wind.click();
+  await expect(wind).toHaveAttribute("aria-pressed", "true");
+  expect(await sounds()).toBe(1);
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "What happens to your letter",
+  );
+  await expect(wind).toHaveAttribute("aria-pressed", "true");
+  await wind.click();
+  await expect(wind).toHaveAttribute("aria-pressed", "false");
+});
+
+test("writing works while the fog is still opening", async ({ page }) => {
+  await page.goto("/en/");
   await letter(page).pressSequentially("Fictional");
   await expect(letter(page)).toHaveValue("Fictional");
-  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(button(page, "Hold to let go")).toBeEnabled();
 });
 
 test("reduced motion keeps the page still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/");
-  await expect(page.getByText("Dear you,")).toBeVisible();
+  await expect(page.getByText("What is still on your mind?")).toBeVisible();
   const running = await page.evaluate(
     () => document.getAnimations().filter((a) => a.playState === "running").length,
   );
   expect(running).toBe(0);
 });
 
-test("reduced motion fades instead of dissolving", async ({ page }) => {
+test("reduced motion fades instead of flowing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await write(page);
   await release(page);
-  await expect(page.getByTestId("fading-sheet")).toBeVisible();
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.getByTestId("fading-letter")).toBeVisible();
   await expect(closing(page)).toBeVisible();
 });
 
-test("without canvas the letter still goes", async ({ page }) => {
+test("without WebGL the letter still goes", async ({ page }) => {
+  await withoutWebGL(page);
+  await write(page);
+  await release(page);
+  await expect(page.getByTestId("fading-letter")).toBeVisible();
+  await expect(closing(page)).toBeVisible();
+});
+
+test("without any canvas the letter still goes", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await write(page);
   await release(page);
-  await expect(page.getByTestId("fading-sheet")).toBeVisible();
+  await expect(letter(page)).toHaveCount(0);
   await expect(closing(page)).toBeVisible();
 });
 
-test("the marks that dissolve sit where the lines were", async ({ page }) => {
+test("the words flow away in the fog", { tag: "@fog" }, async ({ page }, info) => {
+  test.skip(info.project.name !== "fog", "Needs the graphics card");
+  await page.goto("/en/");
+  const canvas = page.getByTestId("fog").locator("canvas");
+  test.skip(!(await canvas.isVisible()), "No graphics card on this computer");
+  await letter(page).fill(LETTER);
+  await release(page);
+  await expect(page.getByTestId("fading-letter")).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  await expect(closing(page)).toHaveCount(0);
+  await expect(closing(page)).toBeVisible({ timeout: 4000 });
+});
+
+test("losing the graphics card does not hold the letter back", { tag: "@fog" }, async ({ page }, info) => {
+  test.skip(info.project.name !== "fog", "Needs the graphics card");
+  await page.goto("/en/");
+  const canvas = page.getByTestId("fog").locator("canvas");
+  test.skip(!(await canvas.isVisible()), "No graphics card on this computer");
+  await letter(page).fill(LETTER);
+  await release(page);
+  await canvas.evaluate((element: HTMLCanvasElement) =>
+    element.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext(),
+  );
+  await expect(closing(page)).toBeVisible({ timeout: 2000 });
+  await expect(canvas).toHaveCount(0);
+});
+
+test("the words that leave sit where they were written", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await write(page, "One.\n\nThree is a longer line.");
+  // Asking makes room for a second button, which moves the letter up a little.
+  await button(page, "Hold to let go").click();
+  await page.waitForTimeout(A_MOMENT);
   const field = await letter(page).evaluate((element) => {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     return {
-      left: box.left + parseFloat(style.paddingLeft),
+      middle: box.left + box.width / 2,
       top: box.top + parseFloat(style.paddingTop),
-      lineHeight: parseFloat(style.lineHeight),
+      line: parseFloat(style.lineHeight),
     };
   });
-  await release(page);
-  const marks = await page.locator(".fading-line").evaluateAll((lines) =>
-    lines.map((line) => {
-      const { x, y, width, height } = line.getBoundingClientRect();
-      return { x, middle: y + height / 2, width };
-    }),
+  await button(page, "Press again to let go").click();
+  const rows = await page
+    .getByTestId("fading-letter")
+    .locator("canvas")
+    .evaluate((element: HTMLCanvasElement) => {
+      const { width, height } = element;
+      const { data } = element.getContext("2d")!.getImageData(0, 0, width, height);
+      const ratio = Math.min(devicePixelRatio, 2);
+      const inked: { y: number; left: number; right: number }[] = [];
+      for (let y = 0; y < height; y++) {
+        let left = -1;
+        let right = -1;
+        for (let x = 0; x < width; x++)
+          if (data[(y * width + x) * 4 + 3] > 40) {
+            if (left < 0) left = x;
+            right = x;
+          }
+        if (left >= 0)
+          inked.push({ y: y / ratio, left: left / ratio, right: right / ratio });
+      }
+      return inked;
+    });
+  const spans = [0, 1, 2].map((line) => {
+    const inside = rows.filter(
+      ({ y }) =>
+        y > field.top + line * field.line && y < field.top + (line + 1) * field.line,
+    );
+    return {
+      left: Math.min(...inside.map((row) => row.left)),
+      right: Math.max(...inside.map((row) => row.right)),
+      count: inside.length,
+    };
+  });
+  expect(spans[1].count).toBe(0);
+  for (const { left, right } of [spans[0], spans[2]])
+    expect(Math.abs((left + right) / 2 - field.middle)).toBeLessThan(5);
+  expect(spans[2].right - spans[2].left).toBeGreaterThan(
+    (spans[0].right - spans[0].left) * 2,
   );
-  expect(marks).toHaveLength(2);
-  expect(marks[1].width).toBeGreaterThan(marks[0].width * 2);
-  for (const [index, row] of [0, 2].entries()) {
-    expect(Math.abs(marks[index].x - field.left)).toBeLessThan(2);
-    const expected = field.top + field.lineHeight * (row + 0.5);
-    expect(Math.abs(marks[index].middle - expected)).toBeLessThan(6);
-  }
 });
 
 test("the keyboard alone can finish the journey", async ({ page }, info) => {
@@ -281,18 +399,18 @@ test("the keyboard alone can finish the journey", async ({ page }, info) => {
   await page.goto("/en/");
   await expect(letter(page)).toBeFocused();
   await page.keyboard.type("Fictional");
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
-  await expect(button(page, "Let it go")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Hold to let go")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(button(page, "Yes, let it go")).toBeFocused();
+  await expect(button(page, "Press again to let go")).toBeFocused();
   await page.waitForTimeout(A_MOMENT);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(closing(page)).toBeVisible();
+  await expect(closing(page)).toBeVisible({ timeout: 2000 });
 });
 
-test("the letter is never sent, stored, logged or put in the URL", async ({
+test("the letter is never sent, stored, logged or put in the URL", { tag: "@fog" }, async ({
   page,
   context,
 }) => {
@@ -370,7 +488,7 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
     }
     await page.goto("/th/");
     await page.getByLabel("จดหมายของคุณ").fill("ยาว".repeat(300) + "x".repeat(300));
-    await button(page, "ปล่อยไป").click();
+    await button(page, "กดค้างเพื่อปล่อย").click();
     expect(await fits(), `asking at ${width}`).toBe(true);
     page.once("dialog", (dialog) => dialog.accept());
   }

@@ -2,8 +2,9 @@
 
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 
-It is one page under an evening sky. The letter unfolds as you arrive, and an empty sheet is open when you arrive, with a short letter of guidance on it that gives way
-to yours. Press "Let it go", confirm on the same spot, and the sheet dissolves.
+It is one page of slow, white fog. An empty letter is open when you arrive. Words surface as you type them.
+Hold the button and the fog gathers, then the words turn to ink and drift away. A tap or the keyboard works too,
+and asks once first.
 
 ## Run it
 
@@ -18,8 +19,8 @@ bun run dev        # http://localhost:3000
 | --- | --- |
 | `bun run build` | Builds the static site into `out/` |
 | `bun run preview` | Serves `out/` on http://127.0.0.1:4173 |
-| `bun run test` | Unit tests for the letter's state |
-| `bun run test:e2e` | Browser tests against `out/`, so build first |
+| `bun run test` | Unit tests for the letter's state and the light |
+| `bun run test:e2e` | Browser tests against `out/`, so build first. The `fog` project needs a graphics card |
 | `bun run lint`, `bun run typecheck` | Static checks |
 
 Use `bun run test`, not `bun test`: the bare command also picks up the Playwright files.
@@ -31,19 +32,29 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 
 - `src/features/unsent/model` holds the Zustand store. Every action names the stage it may run from.
 - `src/features/unsent/components` holds the page and its three states: `letter`, `release-screen`, `closing`.
-- `sky` sits behind every page. It gets darker with the length of the letter, and knows nothing else about it.
-- `src/features/unsent/effects` measures the letter and draws the dissolve.
+- `fog-backdrop` sits behind every page. There is one fog for the whole visit, so changing page never resets it.
+- `src/features/unsent/effects` holds the fog, the picture of the letter, the light, the puffs and the wind.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
 - `src/app/(entry)` is `/`, which sends people to `/th/` or `/en/`. `src/app/[lang]` is everything else.
 
-### The dissolve
+### The fog
 
-When a letter is released, the page measures the sheet and the rectangle of each line showing on it, and the
-text is cleared from state in the same step. A text field cannot report its own lines, so a hidden copy is laid
-out, measured and removed before the browser paints. The canvas only ever receives the shapes. It draws marks
-of the same length and crumbles them from the last line up, so the opening words go last. Most of the dust fades. A few sparks
-gather into one star, which stays in the sky until the page is closed. With reduced motion, or if canvas is
-unavailable, the sheet fades instead.
+`effects/fog` is a small fluid simulation in WebGL. It breathes once every nine seconds, parts under a finger,
+flows while someone writes and settles when they pause. Its colour follows the visitor's own clock.
+
+Without a graphics card, or if the device cannot keep up, a still gradient takes its place. With reduced motion
+the fog is drawn once and stays still.
+
+### Letting go
+
+When a letter is released, `letter-picture` draws the words that are on screen onto a canvas, and the text is
+cleared from state in the same step. The fog receives that picture, never the text. It pours the words in as ink
+after a third of a second and wipes the picture. Without the fog, the picture fades where it is and is dropped.
+
+### The wind
+
+`effects/wind` makes the sound from noise in the browser. Nothing is downloaded, and it is off until someone
+turns it on.
 
 ## Privacy
 
@@ -61,5 +72,4 @@ Upload `out/` to any static host. Set `NEXT_PUBLIC_SITE_URL` when building so sh
 
 ## Fonts
 
-Charm for letters, Inter and Noto Sans Thai for the interface, under the SIL Open Font License. The licences
-are in `src/fonts`.
+Anuphan, under the SIL Open Font License. The licence is in `src/fonts`.

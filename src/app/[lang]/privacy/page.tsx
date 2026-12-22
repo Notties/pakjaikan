@@ -21,14 +21,15 @@ export default async function PrivacyPage({
 }: PageProps<"/[lang]/privacy">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const { privacy, languageLabel } = getDictionary(lang);
+  const dict = getDictionary(lang);
+  const { privacy } = dict;
   const { support } = privacy;
 
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader
         lang={lang}
-        languageLabel={languageLabel}
+        dict={dict}
         path="privacy/"
         homeLink
       />
@@ -58,7 +59,7 @@ export default async function PrivacyPage({
             {support.elsewhereAfter}
           </p>
         </section>
-        <Link href={`/${lang}/`} className="button-quiet prose-back">
+        <Link href={`/${lang}/`} className="button-small prose-back">
           {privacy.back}
         </Link>
       </main>

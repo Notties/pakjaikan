@@ -1,79 +1,49 @@
 @import "tailwindcss";
 
 /*
- * One family name per role, one file per script. The browser only downloads
- * the scripts a page uses. Charm draws Thai and Latin with the same pen, so a
- * letter that mixes both still looks written by one hand.
+ * One family for everything, one file per script. The browser only downloads
+ * the scripts a page uses. Anuphan draws Thai and Latin at the same weight, so
+ * a letter that mixes both reads evenly.
  */
 @font-face {
-  font-family: "Letter";
-  src: url("../fonts/charm-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Anuphan";
+  src: url("../fonts/anuphan-latin.woff2") format("woff2");
+  font-weight: 100 700;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
     U+02DC, U+0304, U+0308, U+0329, U+2000-200B, U+200E-206F, U+20AC, U+2122;
 }
 @font-face {
-  font-family: "Letter";
-  src: url("../fonts/charm-thai-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
-}
-@font-face {
-  font-family: "Interface";
-  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-200B, U+200E-206F, U+20AC, U+2122;
-}
-@font-face {
-  font-family: "Interface";
-  src: url("../fonts/noto-sans-thai-thai-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Anuphan";
+  src: url("../fonts/anuphan-thai.woff2") format("woff2");
+  font-weight: 100 700;
   font-display: swap;
   unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
 }
 
 @theme {
-  --color-dusk: #1f3448;
-  --color-ink: #26303a;
-  --color-faded: #75664f;
-  --color-cream: #f7efdf;
-  --color-haze: #cbd5da;
-  --color-lamp: #f5cb91;
+  --color-ink: #1f262c;
+  --color-soft-ink: #2c3740;
+  --color-fog: #eef3f5;
+  --color-water: #2f6f8c;
 
-  --font-letter: "Letter", "Segoe Script", cursive;
-  --font-interface: "Interface", system-ui, sans-serif;
+  --font-main: "Anuphan", system-ui, sans-serif;
 }
 
 @layer base {
   html {
-    /* Keep in step with PAPER and FOLDS in effects/dissolve.ts. */
-    --paper:
-      linear-gradient(
-        to bottom,
-        rgb(122 92 52 / 0) 31.1%,
-        rgb(122 92 52 / 0.13) 33.33%,
-        rgb(255 255 255 / 0.5) 33.33%,
-        rgb(255 255 255 / 0) 35.5%,
-        rgb(122 92 52 / 0) 64.5%,
-        rgb(122 92 52 / 0.13) 66.67%,
-        rgb(255 255 255 / 0.5) 66.67%,
-        rgb(255 255 255 / 0) 68.9%
-      ),
-      linear-gradient(to bottom, #fcf7eb, #f4e7cf);
-    background: var(--color-dusk);
-    color: var(--color-cream);
-    font-family: var(--font-interface);
-    line-height: 1.65;
+    --springy: cubic-bezier(0.2, 1.7, 0.4, 1);
+    color-scheme: only light;
+    background: var(--color-fog);
+    color: var(--color-ink);
+    font-family: var(--font-main);
+    line-height: 1.6;
     -webkit-text-size-adjust: 100%;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-lamp);
-    outline-offset: 4px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
   }
 
   /* Takes focus for screen readers when the page changes. */
@@ -83,255 +53,128 @@
 
   button {
     cursor: pointer;
+    touch-action: manipulation;
   }
 }
 
 @layer components {
-  .site-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: max(1.25rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 4rem) 1rem;
-    min-height: 4.5rem;
-  }
+  /* --- Fog --------------------------------------------------------------- */
 
-  .wordmark {
-    font-family: var(--font-letter);
-    font-size: 1.875rem;
-    line-height: 1;
-  }
-
-  .languages {
-    display: flex;
-    gap: 0.25rem;
-    font-size: 0.9375rem;
-  }
-  .languages a {
-    padding: 0.625rem 0.5rem;
-    color: var(--color-haze);
-  }
-  .languages a[aria-current] {
-    color: var(--color-cream);
-    text-decoration: underline;
-    text-decoration-color: var(--color-lamp);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.4em;
-  }
-
-  /* --- Sky --------------------------------------------------------------- */
-
-  .sky {
+  /* The gradient shows until the fog is drawn, or for good without WebGL. */
+  .fog {
     position: fixed;
     inset: 0;
     z-index: -1;
     overflow: hidden;
+    background:
+      radial-gradient(90% 60% at 15% 85%, #cddde5, transparent),
+      radial-gradient(80% 50% at 95% 35%, #d9e5ea, transparent), #f7fafa;
     pointer-events: none;
   }
-  .dusk,
-  .night {
+  .fog canvas {
     position: absolute;
-    inset: 0;
-  }
-  .dusk {
-    background: linear-gradient(
-      to bottom,
-      #1f3448 0%,
-      #35536a 26%,
-      #6d8791 47%,
-      #c9a48c 64%,
-      #f0be88 76%
-    );
-  }
-  .night {
-    background: linear-gradient(
-      to bottom,
-      #0a1420 0%,
-      #11222f 30%,
-      #1d3a4a 56%,
-      #3b5f69 78%
-    );
-    transition: opacity 1.8s ease-out;
-    will-change: opacity;
-  }
-  .stars {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: #fff6e3;
-  }
-  .dusk .stars {
-    opacity: 0.4;
-  }
-  .twinkle {
-    animation: twinkle 5s ease-in-out infinite alternate;
-  }
-  .twinkle:nth-child(2) {
-    animation-duration: 7s;
-    animation-delay: -3s;
-  }
-  .twinkle:nth-child(3) {
-    animation-duration: 9s;
-    animation-delay: -5s;
+    top: 0;
+    left: 0;
   }
 
-  /* One for each letter let go, until the page is closed. */
-  .letter-star {
-    position: absolute;
-    width: 4.5rem;
-    height: 4.5rem;
-    margin: -2.25rem;
-    background:
-      radial-gradient(closest-side, #fffaec 5%, rgb(255 226 172 / 0.55) 11%, rgb(255 200 124 / 0.14) 40%, transparent),
-      linear-gradient(90deg, transparent 12%, rgb(255 240 210 / 0.75), transparent 88%) center / 100% 1px no-repeat,
-      linear-gradient(transparent 12%, rgb(255 240 210 / 0.75), transparent 88%) center / 1px 100% no-repeat;
-    animation:
-      star-settles 900ms ease-out backwards,
-      star-breathes 4.5s 900ms ease-in-out infinite alternate;
+  /* --- Page -------------------------------------------------------------- */
+
+  /* The letter scrolls inside the page, so a finger is free to move the fog. */
+  .page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    touch-action: pinch-zoom;
+  }
+  .page-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  .land {
-    position: absolute;
-    inset: auto 0 0;
-    height: max(17rem, 36%);
+  .site-header {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 0;
+    animation: fade-in 1.4s 0.5s backwards;
   }
-  .land svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+  .site-header > * {
+    transition: opacity 900ms;
   }
-  .dusk {
-    --far: #9a8d8b;
-    --mid: #55656d;
-    --near: #1d303c;
+  .wordmark {
+    padding: 0.625rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5;
   }
-  .night {
-    --far: #2b4a57;
-    --mid: #1a323e;
-    --near: #0b1922;
+  .languages a {
+    display: inline-block;
+    padding: 0.75rem;
+    color: var(--color-soft-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
   }
-  .ridge-far {
-    fill: var(--far);
+  .languages a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
-  .ridge-mid {
-    fill: var(--mid);
+  .wind {
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    color: var(--color-soft-ink);
+    transition:
+      opacity 900ms,
+      background-color 600ms;
   }
-  .ridge-near {
-    fill: var(--near);
+  .wind[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.8);
   }
-  .mist {
-    position: absolute;
-    inset: 22% -30% 30%;
-    background:
-      radial-gradient(closest-side, rgb(255 226 196 / 0.5), transparent) 10% 50% / 55% 90% no-repeat,
-      radial-gradient(closest-side, rgb(255 226 196 / 0.4), transparent) 85% 40% / 60% 80% no-repeat;
-    animation: mist-drifts 38s ease-in-out infinite alternate;
+  .wind svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
   }
-  .night .mist {
-    opacity: 0.28;
+
+  /* While someone writes, the rest of the page steps back. */
+  .page[data-quiet]
+    :is(.wordmark, .languages, .note-kept:not([data-count]), .quiet-links):not(:focus-within) {
+    opacity: 0;
   }
-  .mist-low {
-    inset: 38% -30% 20%;
-    animation-duration: 52s;
-    animation-direction: alternate-reverse;
+  .page[data-quiet] .wind:not(:focus-visible) {
+    opacity: 0.35;
   }
+
   /* --- The letter -------------------------------------------------------- */
 
   .letter {
     display: flex;
     flex: 1;
     flex-direction: column;
-    width: 100%;
-    max-width: 43rem;
-    margin-inline: auto;
-    padding-inline: clamp(1rem, 4vw, 1.5rem);
+    min-height: 0;
   }
-  /* Takes the space between the header and the bar, up to the size of a real
-     sheet. The letter scrolls inside it, so "Let it go" stays in reach. */
-  .letter-sheet {
+  .letter-field {
     position: relative;
-    display: flex;
-    flex: 1 1 0;
-    flex-direction: column;
-    min-height: 10rem;
-    max-height: 37rem;
-    margin-block: auto;
-    box-shadow: 0 14px 44px rgb(6 14 24 / 0.42);
-    color: var(--color-ink);
-    perspective: 1400px;
+    flex: 1;
+    width: min(100% - 3rem, 47.5rem);
+    min-height: 0;
+    margin: 0 auto;
   }
-  /* Text sits above the folding paper. */
-  .letter-sheet > :not(.folds, .sr-only) {
-    z-index: 1;
-  }
-  .folds {
-    position: absolute;
-    inset: 0;
-    transform-style: preserve-3d;
-  }
-  .folds i {
-    position: absolute;
-    inset: 0 0 auto;
-    /* The extra pixel hides the seam where rounding would leave a gap. */
-    height: calc(33.34% + 1px);
-    background-image: var(--paper);
-    background-size: 100% 300%;
-  }
-  .folds i:nth-child(2) {
-    top: 33.33%;
-    background-position: 0 50%;
-  }
-  .folds i:nth-child(3) {
-    top: 66.66%;
-    height: 33.34%;
-    background-position: 0 100%;
-  }
-  .paper {
-    background-image: var(--paper);
-  }
-
-  /* The letter arrives folded in three and opens. Writing works throughout. */
-  .unfolds {
-    animation: shadow-lands 700ms 800ms backwards;
-  }
-  .unfolds .folds {
-    animation: letter-lands 700ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
-  }
-  .unfolds .folds i:nth-child(1) {
-    transform-origin: bottom;
-    animation: top-opens 800ms 600ms cubic-bezier(0.35, 0, 0.2, 1) backwards;
-  }
-  .unfolds .folds i:nth-child(3) {
-    transform-origin: top;
-    animation: bottom-opens 750ms 350ms cubic-bezier(0.35, 0, 0.2, 1) backwards;
-  }
-  .unfolds textarea {
-    animation: fade-in 300ms 900ms backwards;
-  }
-  .unfolds .guide p {
-    mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 230% 100%;
-    animation: pen-writes 1100ms ease-in-out backwards;
-  }
-  .unfolds .guide p:nth-child(1) {
-    animation-delay: 1000ms;
-  }
-  .unfolds .guide p:nth-child(2) {
-    animation-delay: 1300ms;
-  }
-  .unfolds .guide p:nth-child(3) {
-    animation-delay: 1700ms;
-  }
-  .unfolds .guide p:nth-child(4) {
-    animation-delay: 2100ms;
-  }
-
   .letter-text {
-    padding: clamp(1.5rem, 5vw, 3.25rem) clamp(1.375rem, 6vw, 3.75rem);
-    font-family: var(--font-letter);
-    font-size: clamp(1.5rem, 1.4rem + 0.4vw, 1.6875rem);
+    font-size: clamp(1.6875rem, 3.4vw, 2.875rem);
     line-height: 1.7;
+    text-align: center;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -340,183 +183,243 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    /* The page centres the letter once its script runs. */
+    padding: 20svh 0 0;
     resize: none;
     background: transparent;
-    caret-color: #b4572f;
-    scroll-padding-block: 1.5rem;
-    scrollbar-color: #d9c39f transparent;
-    scrollbar-width: thin;
+    mask-image: linear-gradient(
+      transparent,
+      #000 var(--fade-top, 0px),
+      #000 calc(100% - var(--fade-bottom, 0px)),
+      transparent
+    );
+    /* Keeps the line being edited out of the faded edges. */
+    scroll-padding-block: 4.25rem;
+    scrollbar-width: none;
+    touch-action: pinch-zoom;
+    transition: padding-top 500ms cubic-bezier(0.3, 0.7, 0.2, 1);
+    will-change: transform, opacity;
   }
-  /* The caret marks the place. A ring around a sheet of paper would not. */
+  textarea.letter-text[data-long] {
+    touch-action: pan-y pinch-zoom;
+  }
+  /* The caret marks the place. A ring around open air would not. */
   textarea.letter-text:focus {
     outline: none;
   }
-  .guide {
-    color: var(--color-faded);
-    text-wrap: balance;
-    pointer-events: none;
-    transition:
-      opacity 240ms,
-      visibility 240ms;
-  }
-  /* The padding gives Charm's tall Thai marks room inside the mask. */
-  .guide p {
-    margin-block: -0.4em;
-    padding-block: 0.4em;
-  }
-  .guide p + p {
-    margin-top: 0.05em;
-  }
-  /* Out of the flow once writing starts, so the sheet can shrink above a
-     phone's keyboard. */
-  textarea:not(:placeholder-shown) ~ .guide {
+  .invitation {
     position: absolute;
     inset: 0;
-    overflow: hidden;
-    opacity: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    color: var(--color-soft-ink);
+    text-wrap: balance;
+    pointer-events: none;
+    animation: clears 2.2s 0.1s ease-out backwards;
+  }
+  textarea:not(:placeholder-shown) ~ .invitation {
     visibility: hidden;
   }
-  @media (max-width: 22rem) {
-    .bar .button-primary {
-      padding-inline: 1.125rem;
-    }
-    .letter-text {
-      font-size: 1.3125rem;
-      line-height: 1.6;
-    }
+  .invitation p {
+    transition: translate 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .invitation .asks {
+    align-self: end;
+    transition:
+      opacity 1.3s,
+      filter 1.3s,
+      translate 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  /* Makes room for the caret, which waits in the middle. */
+  textarea:focus ~ .invitation .asks {
+    translate: 0 -0.75em;
+  }
+  textarea:focus ~ .invitation .here {
+    translate: 0 0.75em;
+  }
+  .asks[data-away] {
+    opacity: 0;
+    filter: blur(9px);
   }
 
-  .bar {
+  .puffs {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .puff {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100px;
+    height: 60px;
+    opacity: 0;
+    background: url("../images/puff.webp") 0 0 / 100% 100%;
+    will-change: transform, opacity;
+  }
+
+  .foot {
     display: flex;
+    flex: none;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 5.5rem;
-    padding: 0.75rem clamp(0.5rem, 2vw, 1rem)
-      max(0.75rem, env(safe-area-inset-bottom));
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem max(0.75rem, env(safe-area-inset-bottom));
+    color: var(--color-soft-ink);
+    text-align: center;
+    animation: fade-in 1.4s 0.9s backwards;
   }
-  /* The question needs its own line on a phone. */
-  @media (max-width: 30rem) {
-    .bar[data-asking] {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.25rem;
-      padding-top: 0.5rem;
-    }
-    .bar[data-asking] .bar-actions {
-      justify-content: space-between;
-    }
+  /* Above the button's glow, which reaches past the button. */
+  .foot > :not(.let-go) {
+    position: relative;
+    z-index: 1;
   }
-  .bar-note {
-    color: var(--color-haze);
-    font-size: 0.9375rem;
+  .note {
+    display: grid;
+    font-size: 0.875rem;
     line-height: 1.5;
     text-wrap: balance;
   }
-  .bar-actions {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 1.25rem;
+  .note > * {
+    grid-area: 1 / 1;
+    transition: opacity 900ms;
   }
-
+  .note[data-warn] .note-kept {
+    visibility: hidden;
+    transition: none;
+  }
   .quiet-links {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0 1.5rem;
-    font-size: 0.9375rem;
+    margin-top: -0.5rem;
+    font-size: 0.875rem;
+    transition: opacity 900ms;
   }
   .quiet-links a {
-    padding-block: 0.25rem;
-    color: var(--color-haze);
+    padding-block: 0.75rem;
     text-decoration: underline;
-    text-decoration-color: rgb(203 213 218 / 0.4);
+    text-decoration-color: rgb(44 55 64 / 0.4);
     text-underline-offset: 0.3em;
   }
   .quiet-links a:hover {
-    color: var(--color-cream);
-  }
-
-  .heading {
-    font-family: var(--font-letter);
-    font-size: clamp(2rem, 1.7rem + 1.2vw, 2.75rem);
-        line-height: 1.25;
-    text-wrap: balance;
+    text-decoration-color: currentColor;
   }
 
   /* --- Buttons ----------------------------------------------------------- */
 
-  .button-primary,
-  .button-quiet {
+  .button-soft {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 14.5rem;
+    min-height: 4.125rem;
+    padding: 0 2.125rem;
+    border-radius: 2.0625rem;
+    background: rgb(255 255 255 / 0.86);
+    box-shadow:
+      0 0 0 1px #fff,
+      0 16px 38px rgb(74 106 128 / 0.3),
+      inset 0 -8px 18px rgb(150 178 196 / 0.26);
+    color: #1d2a32;
+    font-size: 1.1875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      transform 550ms var(--springy),
+      opacity 600ms;
+    will-change: transform, opacity;
+  }
+  .button-soft:active,
+  .button-soft[data-held] {
+    transform: scale(0.95);
+  }
+  .button-soft:disabled {
+    opacity: 0.62;
+    transform: scale(0.96);
+    cursor: default;
+  }
+  /* The glow keeps the same slow time as the fog. */
+  .button-soft:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    z-index: -2;
+    border-radius: inherit;
+    background: rgb(255 255 255 / 0.8);
+    box-shadow: 0 0 26px 14px rgb(255 255 255 / 0.8);
+    animation: glow 9s ease-in-out infinite;
+  }
+  .let-go {
+    touch-action: none;
+  }
+  .let-go-fill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .let-go-fill i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 520px;
+    height: 260px;
+    margin: -130px -260px;
+    background: url("../images/fill.webp") 0 0 / 100% 100%;
+    transform: scale(0);
+    will-change: transform;
+  }
+
+  .button-small {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 3rem;
-    font-size: 1.0625rem;
-    font-weight: 500;
-    line-height: 1.4;
+    padding: 0 1.25rem;
+    border-radius: 1.5rem;
+    background: rgb(255 255 255 / 0.55);
+    color: var(--color-ink);
     white-space: nowrap;
-    transition:
-      background-color 400ms,
-      box-shadow 400ms,
-      color 150ms;
+    transition: transform 500ms var(--springy);
   }
-  .button-primary {
-    padding: 0.625rem 1.5rem;
-    border-radius: 3px;
-    background: var(--color-lamp);
-    box-shadow: 0 0 30px rgb(245 203 145 / 0.3);
-    color: #1b2a36;
-  }
-  .button-primary:hover {
-    background: #ffdcaa;
-  }
-  /* A lamp that is still off. It lights with the first words. */
-  .button-primary:disabled {
-    background: rgb(203 213 218 / 0.12);
-    box-shadow: inset 0 0 0 1px rgb(203 213 218 / 0.35);
-    color: var(--color-haze);
-    cursor: default;
-  }
-  .button-quiet {
-    padding: 0.625rem 0.25rem;
-    text-decoration: underline;
-    text-decoration-color: var(--color-lamp);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.35em;
-  }
-  .button-quiet:hover {
-    color: var(--color-lamp);
+  .button-small:active {
+    transform: scale(0.95);
   }
 
   /* --- Release ----------------------------------------------------------- */
 
-  .release-canvas,
-  .fading-sheet {
+  .fading-letter {
     position: fixed;
     inset: 0;
+    overflow: hidden;
     pointer-events: none;
+    /* The picture is white, because the fog only reads its shape. */
+    filter: brightness(0.15);
+    animation: fade-out 1400ms ease-in both;
   }
-  .fading-sheet {
-    animation: fade-out ease-in both;
-  }
-  .fading-sheet > * {
+  .fading-letter canvas {
     position: absolute;
+    top: 0;
+    left: 0;
   }
-  .fading-line {
-    border-radius: 2px;
-    background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100%
-      3px no-repeat;
-    opacity: 0.35;
-  }
-  /* Away from "Let it go", so a double click cannot also skip. */
+  /* Away from the button, so a double tap cannot also skip. */
   .skip {
     position: fixed;
-    bottom: max(1rem, env(safe-area-inset-bottom));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
     left: 50%;
     translate: -50%;
-    padding-inline: 1rem;
-    animation: fade-in 400ms 600ms both;
+    font-size: 0.9375rem;
+    animation: fade-in 600ms 900ms both;
   }
 
   /* --- Closing words ------------------------------------------------------ */
@@ -525,66 +428,84 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 1.5rem;
-    /* Leaves the upper sky to the star. */
-    padding: 26svh clamp(0.5rem, 2vw, 1rem) 1.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 2.125rem;
+    min-height: 0;
+    padding: 1.5rem;
+    text-align: center;
   }
   .closing-words {
-    font-family: var(--font-letter);
-    font-size: clamp(2.75rem, 2rem + 2.8vw, 4.25rem);
-    line-height: 1.25;
+    font-size: clamp(2.375rem, 6.6vw, 5.5rem);
+    line-height: 1.45;
     text-wrap: balance;
     white-space: pre-line;
-    /* Room for Charm's tall Thai marks, which the mask would cut off. */
-    padding: 0.25em 0.2em 0.1em 0;
-    mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 230% 100%;
-    animation: pen-writes 1600ms ease-in-out backwards;
+    animation: clears 2.2s 0.1s ease-out backwards;
   }
-  :lang(th) .closing-words {
-    line-height: 1.5;
+  .closing .button-soft {
+    animation: fade-in 1s 1.7s backwards;
   }
-  .closing .button-quiet {
-    animation: fade-in 800ms 1200ms both;
+  .letter[data-unhurried] .closing-words {
+    animation-duration: 3s;
+    animation-delay: 1.3s;
+  }
+  .letter[data-unhurried] .closing .button-soft {
+    animation-duration: 1.6s;
+    animation-delay: 4s;
+  }
+
+  /* A phone with its keyboard up: room for the letter comes first. */
+  @media (max-height: 30rem) {
+    .site-header {
+      padding-top: max(0.25rem, env(safe-area-inset-top));
+    }
+    .letter:has(textarea) .quiet-links,
+    .note:not([data-warn]) .note-kept:not([data-count]) {
+      display: none;
+    }
+    .letter-text {
+      font-size: 1.5rem;
+      line-height: 1.6;
+    }
+    .foot {
+      gap: 0.375rem;
+      padding-top: 0.375rem;
+    }
+    .button-soft {
+      min-height: 3.25rem;
+    }
+    .closing {
+      gap: 1rem;
+    }
+    .closing-words {
+      font-size: 2rem;
+    }
   }
 
   /* --- Privacy, language door, not found --------------------------------- */
 
   .prose {
-    width: calc(100% - 2rem);
+    width: calc(100% - 1.5rem);
     max-width: 44rem;
-    margin: 0 auto 3rem;
+    margin: 1rem auto 3rem;
     padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.25rem, 5vw, 3.75rem);
-    background: linear-gradient(to bottom, #fcf7eb, #f4e7cf);
-    box-shadow: 0 14px 44px rgb(6 14 24 / 0.42);
-    color: var(--color-ink);
+    border-radius: 2rem;
+    background: rgb(255 255 255 / 0.84);
     font-size: 1.0625rem;
-    line-height: 1.75;
+    line-height: 1.8;
   }
-  .prose :focus-visible {
-    outline-color: var(--color-ink);
-  }
-  .prose .button-quiet {
-    text-decoration-color: #b4572f;
-  }
-  .prose .button-quiet:hover {
-    color: #8f3f1d;
-  }
-  .prose-title {
-    font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem);
-    line-height: 1.15;
-  }
-  :lang(th) .prose-title {
+  .heading {
+    font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.75rem);
+    font-weight: 500;
     line-height: 1.4;
+    text-wrap: balance;
   }
   .prose section {
     margin-top: 2.5rem;
   }
   .prose h2 {
-    font-family: var(--font-letter);
-    font-size: 1.75rem;
-    line-height: 1.4;
+    font-size: 1.25rem;
+    font-weight: 600;
   }
   .prose p {
     margin-top: 0.5rem;
@@ -598,22 +519,26 @@
   .support {
     scroll-margin-top: 2rem;
     padding: 1.5rem clamp(1.125rem, 5vw, 1.75rem);
-    background: rgb(245 203 145 / 0.3);
+    border-radius: 1.25rem;
+    background: rgb(178 206 220 / 0.38);
   }
   .prose-back {
-    margin-top: 2.5rem;
+    margin-top: 2rem;
+    background: rgb(178 206 220 / 0.38);
   }
 
   .door {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
     gap: 1.5rem;
     min-height: 100svh;
-    padding: 2rem clamp(1.25rem, 8vw, 6rem);
+    padding: 2rem 1.5rem;
+    text-align: center;
   }
   .door-mark {
-    font-size: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+    font-size: clamp(2.75rem, 2rem + 4vw, 5rem);
   }
   .door-links {
     display: flex;
@@ -623,7 +548,7 @@
   .door-links a {
     padding-block: 0.75rem;
     text-decoration: underline;
-    text-decoration-color: var(--color-lamp);
+    text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
   }
 }
@@ -638,76 +563,31 @@
     opacity: 0;
   }
 }
-
-@keyframes letter-lands {
+@keyframes clears {
   from {
     opacity: 0;
-    transform: translateY(3rem) scale(0.94);
+    filter: blur(20px);
   }
 }
-@keyframes shadow-lands {
-  from {
-    box-shadow: 0 14px 44px rgb(6 14 24 / 0);
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.94);
   }
-}
-/* The flaps start just short of flat, folded towards the reader. */
-@keyframes top-opens {
-  from {
-    filter: brightness(0.86);
-    transform: rotateX(-177deg);
-  }
-}
-@keyframes bottom-opens {
-  from {
-    filter: brightness(0.9);
-    transform: rotateX(178deg);
-  }
-}
-@keyframes pen-writes {
-  from {
-    mask-position: 100% 0;
-  }
-}
-@keyframes twinkle {
-  from {
-    opacity: 0.45;
-  }
-}
-@keyframes star-settles {
-  from {
-    transform: scale(1.7);
-  }
-}
-@keyframes star-breathes {
-  to {
-    opacity: 0.72;
-    transform: scale(0.88);
-  }
-}
-@keyframes mist-drifts {
-  from {
-    transform: translateX(-9%);
-  }
-  to {
-    transform: translateX(9%);
+  45% {
+    opacity: 1;
+    transform: scale(1.09, 1.22);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .twinkle,
-  .mist,
-  .letter-star,
-  .unfolds,
-  .unfolds *,
-  .closing-words {
+  *,
+  ::after {
+    transition: none !important;
+  }
+  :not(.fading-letter),
+  ::after {
     animation: none !important;
-  }
-  .night {
-    transition-duration: 0s;
-  }
-  .closing .button-quiet,
-  .skip {
-    animation-duration: 200ms;
-    animation-delay: 0ms;
   }
 }

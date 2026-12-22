@@ -2,17 +2,11 @@ import { create, type StateCreator } from "zustand";
 
 export type Stage = "writing" | "releasing" | "closing";
 
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Where the letter sat on screen. Shapes only, never text. */
-export interface LetterTrace {
-  sheet: Rect;
-  lines: Rect[];
+/** What the words looked like as they went. Pixels only, never text. */
+export interface LetterPicture {
+  canvas: HTMLCanvasElement;
+  /** Holding the button has already faded the letter this far. */
+  opacity: number;
 }
 
 export const MAX_LETTER_LENGTH = 10_000;
@@ -21,21 +15,22 @@ export const COUNT_VISIBLE_FROM = 9_000;
 interface UnsentData {
   stage: Stage;
   content: string;
-  trace: LetterTrace | null;
+  picture: LetterPicture | null;
   /** Rotates the closing message from one letter to the next. */
   closingIndex: number;
 }
 
 interface UnsentActions {
   setContent: (value: string) => void;
-  release: (trace: LetterTrace) => void;
+  /** Clears the letter at once. Without a picture it goes without an effect. */
+  release: (picture: LetterPicture | null) => void;
   finishRelease: () => void;
   writeAnother: () => void;
 }
 
 export type UnsentState = UnsentData & UnsentActions;
 
-const EMPTY = { content: "", trace: null };
+const EMPTY = { content: "", picture: null };
 
 export const canRelease = (content: string) => content.trim().length > 0;
 
@@ -58,9 +53,9 @@ export const createUnsentState: StateCreator<UnsentState> = (set, get) => {
 
     setContent: (value) =>
       from("writing", () => ({ content: value.slice(0, MAX_LETTER_LENGTH) })),
-    release: (trace) => {
+    release: (picture) => {
       if (canRelease(get().content))
-        from("writing", () => ({ ...EMPTY, trace, stage: "releasing" }));
+        from("writing", () => ({ ...EMPTY, picture, stage: "releasing" }));
     },
     finishRelease: () =>
       from("releasing", () => ({

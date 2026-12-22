@@ -6,15 +6,16 @@ A small, private web experience for writing a letter and letting it go. See READ
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
 - One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
-- The look is a letter under an evening sky: Charm for handwriting, warm lamp light for what can be pressed.
-- Ambient motion uses only `transform` and `opacity`, stops with reduced motion, and never delays writing.
-- Do not widen the scope without asking. Dissolve is the only release effect.
+- The look is slow white fog with dark words in Anuphan. Small text must keep 4.5:1 contrast at every hour of `daylight`.
+- Motion outside the fog canvas uses `transform`, `opacity` and short blurs, stops with reduced motion, and never delays writing.
+- Sound is off until someone turns it on.
+- Do not widen the scope without asking. Words dissolving into the fog is the only release effect.
 
 ## Privacy, not negotiable
 
 - Letter text stays in the in-memory Zustand store. No `persist`, no `devtools`, no storage, cookies, URLs or logs.
 - No backend, accounts, analytics or AI.
-- Release clears the text at once. Effects receive shapes, never text.
+- Release clears the text at once. Effects receive positions or a picture of the words, never text, and the picture is wiped once used.
 - Never claim secure erasure or absolute privacy.
 
 ## Working here

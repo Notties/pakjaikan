@@ -5,14 +5,14 @@ import {
   createUnsentState,
   hasDraft,
   MAX_LETTER_LENGTH,
-  type LetterTrace,
+  type LetterPicture,
   type UnsentState,
 } from "./unsent.store";
 
 const LETTER = "A fictional letter\nจดหมายสมมติ 💌";
-const TRACE: LetterTrace = {
-  sheet: { x: 0, y: 0, width: 600, height: 800 },
-  lines: [{ x: 40, y: 60, width: 300, height: 30 }],
+const PICTURE: LetterPicture = {
+  canvas: {} as HTMLCanvasElement,
+  opacity: 0.55,
 };
 
 let store: StoreApi<UnsentState>;
@@ -24,35 +24,35 @@ beforeEach(() => {
 
 describe("unsent store", () => {
   test("opens ready to write", () => {
-    expect(state()).toMatchObject({ stage: "writing", content: "", trace: null });
+    expect(state()).toMatchObject({ stage: "writing", content: "", picture: null });
   });
 
   test("walks the whole journey and back to an empty sheet", () => {
     state().setContent(LETTER);
     expect(state().content).toBe(LETTER);
-    state().release(TRACE);
+    state().release(PICTURE);
     expect(state().stage).toBe("releasing");
     state().finishRelease();
     expect(state().stage).toBe("closing");
     state().writeAnother();
-    expect(state()).toMatchObject({ stage: "writing", content: "", trace: null });
+    expect(state()).toMatchObject({ stage: "writing", content: "", picture: null });
   });
 
   test.each(["", "   ", "\n\t \n"])("cannot release a blank letter %#", (text) => {
     state().setContent(text);
-    state().release(TRACE);
+    state().release(PICTURE);
     expect(canRelease(text)).toBe(false);
     expect(state().stage).toBe("writing");
   });
 
   test("clears the letter the moment it is released", () => {
     state().setContent(LETTER);
-    state().release(TRACE);
+    state().release(PICTURE);
     expect(state().content).toBe("");
     expect(JSON.stringify(state())).not.toContain("fictional");
-    expect(state().trace).toEqual(TRACE);
+    expect(state().picture).toBe(PICTURE);
     state().finishRelease();
-    expect(state().trace).toBeNull();
+    expect(state().picture).toBeNull();
   });
 
   test("ignores repeated and out-of-order actions", () => {
@@ -61,10 +61,10 @@ describe("unsent store", () => {
     expect(state()).toMatchObject({ stage: "writing", closingIndex: 0 });
 
     state().setContent(LETTER);
-    state().release(TRACE);
-    state().release({ ...TRACE, lines: [] });
+    state().release(PICTURE);
+    state().release({ ...PICTURE, opacity: 1 });
     state().setContent("Too late");
-    expect(state()).toMatchObject({ content: "", trace: TRACE });
+    expect(state()).toMatchObject({ content: "", picture: PICTURE });
 
     state().finishRelease();
     state().finishRelease();
@@ -82,7 +82,13 @@ describe("unsent store", () => {
     expect(hasDraft(state())).toBe(false);
     state().setContent(LETTER);
     expect(hasDraft(state())).toBe(true);
-    state().release(TRACE);
+    state().release(PICTURE);
     expect(hasDraft(state())).toBe(false);
+  });
+
+  test("lets go without a picture of the words", () => {
+    state().setContent(LETTER);
+    state().release(null);
+    expect(state()).toMatchObject({ stage: "releasing", content: "", picture: null });
   });
 });

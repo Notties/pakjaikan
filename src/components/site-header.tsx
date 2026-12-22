@@ -1,39 +1,34 @@
 import Link from "next/link";
 import { LANGS, type Lang } from "@/i18n";
+import type { Dictionary } from "@/i18n/dictionary";
+import { WindButton } from "./wind-button";
 
 const NAMES: Record<Lang, string> = { th: "ไทย", en: "English" };
 
 interface Props {
   lang: Lang;
-  languageLabel: string;
+  dict: Dictionary;
   /** Path after the language, for example "privacy/". */
   path?: string;
   homeLink?: boolean;
-  hideLanguages?: boolean;
+  /** Steps out of the way. Kept in place, so nothing below it moves. */
+  away?: boolean;
 }
 
 export function SiteHeader({
   lang,
-  languageLabel,
+  dict,
   path = "",
   homeLink = false,
-  hideLanguages = false,
+  away = false,
 }: Props) {
   return (
     <header className="site-header">
-      {homeLink ? (
-        <Link href={`/${lang}/`} className="wordmark">
-          unsent.
-        </Link>
-      ) : (
-        <span className="wordmark">unsent.</span>
-      )}
-      {/* Hidden, not removed, so the header keeps its height. */}
       <nav
-        aria-label={languageLabel}
-        className={hideLanguages ? "languages invisible" : "languages"}
+        aria-label={dict.languageLabel}
+        className={away ? "languages invisible" : "languages"}
       >
-        {LANGS.map((option) => (
+        {LANGS.filter((option) => option !== lang).map((option) => (
           <Link
             key={option}
             href={`/${option}/${path}`}
@@ -41,12 +36,19 @@ export function SiteHeader({
             hrefLang={option}
             scroll={false}
             replace
-            aria-current={option === lang ? "true" : undefined}
           >
             {NAMES[option]}
           </Link>
         ))}
       </nav>
+      {homeLink ? (
+        <Link href={`/${lang}/`} className="wordmark">
+          unsent
+        </Link>
+      ) : (
+        <span className={away ? "wordmark invisible" : "wordmark"}>unsent</span>
+      )}
+      <WindButton label={dict.windLabel} />
     </header>
   );
 }
