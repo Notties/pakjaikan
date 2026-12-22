@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PrivacyText, SupportText } from "@/components/about-text";
+import { PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
 import { Letter } from "./letter";
-import { QuietLinks, type SheetName } from "./quiet-links";
+import { QuietLinks } from "./quiet-links";
 import { ReleaseScreen } from "./release-screen";
 import { SceneCanvas } from "./scene-canvas";
 import { Sheet } from "./sheet";
@@ -27,7 +27,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   const stage = useUnsent((state) => state.stage);
   const { finishRelease } = useUnsent.getState();
   const [quiet, setQuiet] = useState(false);
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [readsPrivacy, setReadsPrivacy] = useState(false);
   const main = useRef<HTMLElement>(null);
   const shownStage = useRef(stage);
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -50,7 +50,9 @@ export function UnsentExperience({ lang, dict }: Props) {
     calm.current = setTimeout(() => setQuiet(false), QUIET);
   };
 
-  const links = <QuietLinks lang={lang} text={dict.links} onOpen={setSheet} />;
+  const links = (
+    <QuietLinks lang={lang} text={dict.links} onOpen={() => setReadsPrivacy(true)} />
+  );
 
   return (
     <>
@@ -70,18 +72,13 @@ export function UnsentExperience({ lang, dict }: Props) {
           {stage === "closing" && <Closing text={dict.closing} links={links} />}
         </main>
       </div>
-      {sheet && (
+      {readsPrivacy && (
         <Sheet
-          key={sheet}
-          title={dict[sheet].heading}
+          title={dict.privacy.heading}
           close={dict.closeSheet}
-          onClosed={() => setSheet(null)}
+          onClosed={() => setReadsPrivacy(false)}
         >
-          {sheet === "privacy" ? (
-            <PrivacyText text={dict.privacy} />
-          ) : (
-            <SupportText text={dict.support} />
-          )}
+          <PrivacyText text={dict.privacy} />
         </Sheet>
       )}
     </>

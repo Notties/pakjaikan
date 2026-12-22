@@ -22,7 +22,7 @@ export interface Dictionary {
   };
   releasing: { status: string; skip: string };
   closing: { messages: string[]; another: string };
-  links: { privacy: string; support: string };
+  links: { privacy: string };
   privacy: {
     heading: string;
     sections: { heading: string; body: string[] }[];

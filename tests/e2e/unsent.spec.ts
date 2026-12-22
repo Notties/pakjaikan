@@ -195,12 +195,10 @@ test("the draft survives a language switch and a look at privacy", async ({ page
 
 test("a sheet slides up slowly over the letter, and Escape puts it away", async ({ page }) => {
   await write(page);
-  const link = page.getByRole("link", { name: "Need to talk to someone?" });
+  await expect(page.getByRole("link", { name: "Need to talk to someone?" })).toHaveCount(0);
+  const link = page.getByRole("link", { name: "Privacy" });
   await link.click();
-  await expect(sheet(page).getByRole("link", { name: "1323" })).toHaveAttribute(
-    "href",
-    "tel:1323",
-  );
+  await expect(sheet(page).getByText("While you write")).toBeVisible();
   const top = () => sheet(page).evaluate((element) => element.getBoundingClientRect().top);
   const early = await top();
   await page.waitForTimeout(SLIDE);
@@ -395,10 +393,10 @@ test("the writing sound is off until someone turns it on", async ({ page }) => {
 
 test("the page goes quiet while someone writes", async ({ page }) => {
   await page.goto("/en/");
-  const support = page.getByRole("navigation").filter({ hasText: "Privacy" });
+  const links = page.getByRole("navigation").filter({ hasText: "Privacy" });
   await letter(page).pressSequentially("Fictional");
-  await expect(support).toHaveCSS("opacity", "0");
-  await expect(support).toHaveCSS("opacity", "1");
+  await expect(links).toHaveCSS("opacity", "0");
+  await expect(links).toHaveCSS("opacity", "1");
 });
 
 test("an empty page asks something else after a while", async ({ page }) => {

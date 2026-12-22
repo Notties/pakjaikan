@@ -41,7 +41,6 @@ export const en: Dictionary = {
   },
   links: {
     privacy: "Privacy",
-    support: "Need to talk to someone?",
   },
   privacy: {
     heading: "What happens to your letter",

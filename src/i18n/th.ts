@@ -41,7 +41,6 @@ export const th: Dictionary = {
   },
   links: {
     privacy: "ความเป็นส่วนตัว",
-    support: "อยากคุยกับใครสักคน",
   },
   privacy: {
     heading: "จดหมายของคุณไปอยู่ที่ไหน",

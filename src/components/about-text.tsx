@@ -12,7 +12,7 @@ export function PrivacyText({ text }: { text: Dictionary["privacy"] }) {
   ));
 }
 
-/** Where someone else is listening. */
+/** Where someone else is listening. Only on the privacy page. */
 export function SupportText({ text }: { text: Dictionary["support"] }) {
   return (
     <>
