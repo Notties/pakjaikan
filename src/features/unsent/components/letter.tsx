@@ -25,8 +25,9 @@ const PRIVATE_FIELD = {
 
 export function Letter({ lang, dict }: { lang: Lang; dict: Dictionary }) {
   const content = useUnsent((state) => state.content);
-  const isFirst = useUnsent((state) => state.closingIndex === 0);
   const { setContent, release } = useUnsent.getState();
+  // A new sheet unfolds. A draft that is being returned to is already open.
+  const [unfolds] = useState(content === "");
   const [askedAt, setAskedAt] = useState<number | null>(null);
   const letter = useRef<HTMLTextAreaElement>(null);
   const letterId = useId();
@@ -37,8 +38,9 @@ export function Letter({ lang, dict }: { lang: Lang; dict: Dictionary }) {
   useEffect(() => {
     const field = letter.current;
     if (!field) return;
-    // Keep words typed before the page's JavaScript arrived.
-    if (field.value !== useUnsent.getState().content) setContent(field.value);
+    // Keep words typed before the page's JavaScript arrived. The store wins if
+    // it has any: React may have emptied the field while it was starting up.
+    if (!useUnsent.getState().content && field.value) setContent(field.value);
     // On touch screens this would throw up the keyboard over the guide.
     if (
       document.activeElement !== field &&
@@ -75,7 +77,12 @@ export function Letter({ lang, dict }: { lang: Lang; dict: Dictionary }) {
         if (asking && event.key === "Escape") keepWriting();
       }}
     >
-      <div className={isFirst ? "sheet letter-sheet" : "sheet letter-sheet fresh"}>
+      <div className={unfolds ? "letter-sheet unfolds" : "letter-sheet"}>
+        <div className="folds" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
         <label htmlFor={letterId} className="sr-only">
           {text.label}
         </label>

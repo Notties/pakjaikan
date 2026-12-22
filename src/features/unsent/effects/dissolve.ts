@@ -1,27 +1,47 @@
 import type { LetterTrace, Rect } from "../model/unsent.store";
 
-const INK = "#302D28";
-const SHEET = "#FAF8F3";
-const FLECKS = ["#CFC4B0", "#DDD4C4", "#B9AF9E"];
+const INK = "#26303A";
+const EMBER = "#C9731F";
+const GOLD = "#FFD79A";
+const FLECKS = ["#FBF5E8", "#EBDCC0", "#D9C39F"];
+/** The sheet from top to bottom. Keep in step with `--paper` in globals.css. */
+const PAPER = ["#FCF7EB", "#F4E7CF"];
+const FOLDS = [1 / 3, 2 / 3];
 
 const MAX_CELLS = 3200;
 const MIN_CELL_SIZE = 9;
-const MAX_PARTICLES = 6000;
+const MAX_PARTICLES = 5000;
+const MAX_SPARKS = 170;
 const MAX_PIXEL_RATIO = 2;
 /** How far the sheet's shadow reaches, so that it crumbles too. */
-const SHADOW_REACH = 44;
+const SHADOW_REACH = 60;
 
-/** Seconds. The page holds still, crumbles upwards, and the dust clears. */
-const HOLD = 0.4;
-const SWEEP = 1.5;
+/**
+ * Seconds. The ink warms, the page crumbles upwards, and while the dust clears
+ * a few sparks find their way to one point and become a star.
+ */
+const HOLD = 0.6;
+const SWEEP = 1.7;
 const RAGGEDNESS = 0.3;
-const LONGEST_LIFE = 1.4;
-const DURATION = HOLD + SWEEP + RAGGEDNESS + LONGEST_LIFE;
+const LONGEST_LIFE = 1.5;
+const WARM_UP = 0.8;
+const STAR_AT = 3.9;
+const DURATION = 4.7;
 
 interface Cell {
   x: number;
   y: number;
   at: number;
+}
+
+/** Dust that does not fade out, but gathers where the star will be. */
+interface Spark {
+  x: number;
+  y: number;
+  born: number;
+  arrives: number;
+  bend: number;
+  size: number;
 }
 
 interface Particle {
@@ -55,28 +75,46 @@ function visiblePart(rect: Rect, width: number, height: number): Rect {
 }
 
 /** Handwriting that says nothing: it only shares its length with the letter. */
-function drawInk(ctx: CanvasRenderingContext2D, line: Rect) {
+function inkPath(line: Rect) {
   const middle = line.y + line.height * 0.55;
   const reach = Math.min(line.height * 0.14, 6);
   const end = line.x + line.width;
   let x = line.x;
 
-  ctx.beginPath();
+  const path = new Path2D();
   while (x < end) {
     const wordEnd = Math.min(end, x + between(16, 58));
-    ctx.moveTo(x, middle + reach);
+    path.moveTo(x, middle + reach);
     while (x < wordEnd) {
       const next = x + between(5, 11);
       const top = middle - reach * (Math.random() < 0.18 ? 2.4 : between(0.4, 1));
       const bottom = middle + reach * (Math.random() < 0.1 ? 2 : between(0.8, 1.1));
       const lean = between(1, 4);
-      ctx.bezierCurveTo(x + lean, top, next + lean, top, next, middle);
-      ctx.quadraticCurveTo(next - lean, bottom, next + 1, middle + reach);
+      path.bezierCurveTo(x + lean, top, next + lean, top, next, middle);
+      path.quadraticCurveTo(next - lean, bottom, next + 1, middle + reach);
       x = next + 1;
     }
     x = wordEnd + between(6, 10);
   }
-  ctx.stroke();
+  return path;
+}
+
+function paperFill(ctx: CanvasRenderingContext2D, sheet: Rect) {
+  const paper = ctx.createLinearGradient(0, sheet.y, 0, sheet.y + sheet.height);
+  paper.addColorStop(0, PAPER[0]);
+  paper.addColorStop(1, PAPER[1]);
+  return paper;
+}
+
+function foldFill(ctx: CanvasRenderingContext2D, sheet: Rect) {
+  const folds = ctx.createLinearGradient(0, sheet.y, 0, sheet.y + sheet.height);
+  for (const fold of FOLDS) {
+    folds.addColorStop(fold - 0.022, "rgba(122, 92, 52, 0)");
+    folds.addColorStop(fold, "rgba(122, 92, 52, 0.13)");
+    folds.addColorStop(fold, "rgba(255, 255, 255, 0.5)");
+    folds.addColorStop(fold + 0.022, "rgba(255, 255, 255, 0)");
+  }
+  return folds;
 }
 
 function paintLetter(
@@ -90,22 +128,32 @@ function paintLetter(
   ctx.scale(ratio, ratio);
 
   ctx.save();
-  ctx.shadowColor = "rgba(70, 58, 38, 0.16)";
-  ctx.shadowBlur = 28 * ratio;
-  ctx.shadowOffsetY = 10 * ratio;
-  ctx.fillStyle = SHEET;
+  ctx.shadowColor = "rgba(6, 14, 24, 0.42)";
+  ctx.shadowBlur = 44 * ratio;
+  ctx.shadowOffsetY = 14 * ratio;
+  ctx.fillStyle = paperFill(ctx, sheet);
   ctx.fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
   ctx.restore();
+  ctx.fillStyle = foldFill(ctx, sheet);
+  ctx.fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.2;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const line of lines) {
-    if (line.y + line.height > 0 && line.y < viewportHeight) drawInk(ctx, line);
-  }
-  return ctx;
+  const ink = lines
+    .filter((line) => line.y + line.height > 0 && line.y < viewportHeight)
+    .map((line) => {
+      const path = inkPath(line);
+      ctx.stroke(path);
+      return { path, y: line.y + line.height / 2 };
+    });
+  return { ctx, ink };
 }
+
+/** The last line goes first, so the opening words are the last to leave. */
+const leavesAt = (area: Rect, y: number) =>
+  HOLD + clamp(1 - (y - area.y) / area.height, 0, 1) * SWEEP;
 
 function plan(area: Rect, lines: Rect[]) {
   const step = Math.max(
@@ -114,6 +162,7 @@ function plan(area: Rect, lines: Rect[]) {
   );
   const cells: Cell[] = [];
   const particles: Particle[] = [];
+  const sparks: Spark[] = [];
   const a = between(0, 6);
   const b = between(0, 6);
 
@@ -121,8 +170,7 @@ function plan(area: Rect, lines: Rect[]) {
   const bottom = area.y + area.height;
 
   for (let y = area.y - SHADOW_REACH; y < bottom + SHADOW_REACH; y += step) {
-    // The last line goes first, so the opening words are the last to leave.
-    const order = clamp(1 - (y - area.y) / area.height, 0, 1);
+    const leaves = leavesAt(area, y);
     const row = lines.filter(
       (line) => y + step > line.y + line.height * 0.3 && y < line.y + line.height * 0.75,
     );
@@ -131,7 +179,7 @@ function plan(area: Rect, lines: Rect[]) {
       const wave =
         (Math.sin(x * 0.017 + a) + Math.sin(x * 0.041 + y * 0.02 + b)) / 4 + 0.5;
       const at =
-        HOLD + order * SWEEP + (wave * 0.7 + Math.random() * 0.3) * RAGGEDNESS;
+        leaves + (wave * 0.7 + Math.random() * 0.3) * RAGGEDNESS;
       cells.push({ x: x + step / 2, y: y + step / 2, at });
 
       const onSheet = x >= area.x && x < right && y >= area.y && y < bottom;
@@ -148,21 +196,34 @@ function plan(area: Rect, lines: Rect[]) {
           y: y + between(0, step),
           born: at + between(-0.05, 0.1),
           life: between(0.7, LONGEST_LIFE - 0.1),
-          driftX: between(6, 46),
-          driftY: between(-86, -22),
+          driftX: between(-26, 34),
+          driftY: between(-120, -30),
           sway: between(4, 18),
           phase: between(0, Math.PI * 2),
           size: isInk ? between(0.9, 2) : between(1.4, 3.2),
-          color: isInk ? INK : FLECKS[Math.floor(Math.random() * FLECKS.length)],
+          color: isInk ? GOLD : FLECKS[Math.floor(Math.random() * FLECKS.length)],
         });
       }
     }
   }
 
+  // Every spark starts from somewhere on the sheet, as its part lets go.
+  for (let i = 0; i < MAX_SPARKS; i++) {
+    const y = between(area.y, bottom);
+    sparks.push({
+      x: between(area.x, right),
+      y,
+      born: leavesAt(area, y) + between(0, 0.3),
+      arrives: STAR_AT - Math.random() ** 1.6 * 1.1,
+      bend: between(-90, 90),
+      size: between(5, 12),
+    });
+  }
+
   cells.sort((one, other) => one.at - other.at);
   // Grouping by colour avoids changing the canvas fill for every particle.
   particles.sort((one, other) => (one.color < other.color ? -1 : 1));
-  return { cells, particles, brush: step * 1.7 };
+  return { cells, particles, sparks, brush: step * 1.7 };
 }
 
 function softBrush(radius: number, ratio: number) {
@@ -177,20 +238,36 @@ function softBrush(radius: number, ratio: number) {
     size / 2, size / 2, size / 2,
   );
   gradient.addColorStop(0, "#000");
-  gradient.addColorStop(0.55, "#000");
+  gradient.addColorStop(0.78, "#000");
   gradient.addColorStop(1, "transparent");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
   return brush;
 }
 
+function glowSprite() {
+  const glow = document.createElement("canvas");
+  glow.width = glow.height = 64;
+  const ctx = glow.getContext("2d");
+  if (!ctx) throw new Error("Canvas is unavailable");
+  const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  light.addColorStop(0, "rgba(255, 250, 236, 1)");
+  light.addColorStop(0.14, "rgba(255, 226, 172, 0.85)");
+  light.addColorStop(0.4, "rgba(255, 200, 124, 0.2)");
+  light.addColorStop(1, "rgba(255, 190, 110, 0)");
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 64, 64);
+  return glow;
+}
+
 /**
- * Plays the letter's shape crumbling into dust on a canvas that covers the
- * viewport. Throws if canvas cannot be used. Returns a cancel function.
+ * Plays the letter's shape crumbling into light on a canvas that covers the
+ * viewport. `star` is a point in fractions of the viewport. Throws if canvas cannot be used. Returns a cancel function.
  */
 export function startDissolve(
   canvas: HTMLCanvasElement,
   trace: LetterTrace,
+  star: { x: number; y: number },
   onDone: () => void,
 ): () => void {
   const context = canvas.getContext("2d");
@@ -207,12 +284,15 @@ export function startDissolve(
   const layer = document.createElement("canvas");
   layer.width = canvas.width;
   layer.height = canvas.height;
-  const layerContext = paintLetter(layer, trace, ratio, height);
+  const { ctx: layerContext, ink } = paintLetter(layer, trace, ratio, height);
 
   const area = visiblePart(trace.sheet, width, height);
-  const { cells, particles, brush: radius } = plan(area, trace.lines);
+  const { cells, particles, sparks, brush: radius } = plan(area, trace.lines);
   const brush = softBrush(radius, ratio);
-  layerContext.globalCompositeOperation = "destination-out";
+  const glow = glowSprite();
+  const target = { x: star.x * width, y: star.y * height };
+  layerContext.strokeStyle = EMBER;
+  layerContext.lineWidth = 1.8;
 
   let frame = 0;
   let nextCell = 0;
@@ -222,6 +302,16 @@ export function startDissolve(
     startedAt ??= now;
     const time = (now - startedAt) / 1000;
 
+    // Each line warms from ink to ember shortly before it goes.
+    layerContext.globalCompositeOperation = "source-atop";
+    layerContext.globalAlpha = 0.14;
+    for (const { path, y } of ink) {
+      const until = leavesAt(area, y) + RAGGEDNESS - time;
+      if (until > 0 && until < WARM_UP) layerContext.stroke(path);
+    }
+
+    layerContext.globalCompositeOperation = "destination-out";
+    layerContext.globalAlpha = 1;
     while (nextCell < cells.length && cells[nextCell].at <= time) {
       const cell = cells[nextCell++];
       layerContext.drawImage(
@@ -261,6 +351,32 @@ export function startDissolve(
         size, size,
       );
     }
+
+    context.globalCompositeOperation = "lighter";
+    const shine = (x: number, y: number, size: number, alpha: number) => {
+      context.globalAlpha = clamp(alpha, 0, 1);
+      context.drawImage(glow, x - size, y - size, size * 2, size * 2);
+    };
+    for (const spark of sparks) {
+      const way = (time - spark.born) / (spark.arrives - spark.born);
+      if (way <= 0 || way >= 1) continue;
+      const eased = way * way * (3 - 2 * way);
+      const aside = Math.sin(way * Math.PI) * spark.bend;
+      shine(
+        spark.x + (target.x - spark.x) * eased + aside,
+        spark.y + (target.y - spark.y) * eased + aside * 0.3,
+        spark.size * (1 - way * 0.45),
+        Math.min(1, way * 6) * 0.9,
+      );
+    }
+    // The star brightens as sparks arrive, flares once, and settles.
+    const gathered = clamp((time - HOLD - SWEEP) / (STAR_AT - HOLD - SWEEP), 0, 1);
+    if (gathered > 0) {
+      const settle = clamp((time - STAR_AT) / (DURATION - STAR_AT), 0, 1);
+      const flare = Math.sin(settle * Math.PI);
+      shine(target.x, target.y, 6 + 14 * gathered ** 2 + 46 * flare, gathered);
+    }
+    context.globalCompositeOperation = "source-over";
     context.globalAlpha = 1;
 
     if (time < DURATION) frame = requestAnimationFrame(draw);

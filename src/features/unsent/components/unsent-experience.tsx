@@ -37,7 +37,7 @@ export function UnsentExperience({ lang, dict }: Props) {
         languageLabel={dict.languageLabel}
         hideLanguages={stage === "releasing"}
       />
-      <main ref={main} className="flex flex-1 flex-col">
+      <main ref={main} className="flex flex-1 flex-col overflow-x-clip">
         <h1 className="sr-only">{dict.letter.heading}</h1>
         {stage === "writing" && <Letter lang={lang} dict={dict} />}
         {stage === "releasing" && <ReleaseScreen dict={dict} />}

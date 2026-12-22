@@ -2,23 +2,22 @@
 
 /*
  * One family name per role, one file per script. The browser only downloads
- * the script a page uses. Thai is scaled down to sit beside Cormorant's small
- * lowercase, because people mix both languages inside one letter.
+ * the scripts a page uses. Charm draws Thai and Latin with the same pen, so a
+ * letter that mixes both still looks written by one hand.
  */
 @font-face {
   font-family: "Letter";
-  src: url("../fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");
-  font-weight: 300 700;
+  src: url("../fonts/charm-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
     U+02DC, U+0304, U+0308, U+0329, U+2000-200B, U+200E-206F, U+20AC, U+2122;
 }
 @font-face {
   font-family: "Letter";
-  src: url("../fonts/noto-serif-thai-thai-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
+  src: url("../fonts/charm-thai-400-normal.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
-  size-adjust: 82%;
   unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
 }
 @font-face {
@@ -38,30 +37,42 @@
 }
 
 @theme {
-  --color-paper: #f5f1e8;
-  --color-sheet: #faf8f3;
-  --color-ink: #302d28;
-  --color-muted: #6b645a;
-  --color-sage: #82927d;
-  /* Sage is 2.9:1 on paper, so text and buttons use this deeper cut of it. */
-  --color-sage-deep: #4d5b49;
-  --color-sand: #ddd4c4;
+  --color-dusk: #1f3448;
+  --color-ink: #26303a;
+  --color-faded: #75664f;
+  --color-cream: #f7efdf;
+  --color-haze: #cbd5da;
+  --color-lamp: #f5cb91;
 
-  --font-letter: "Letter", "Times New Roman", serif;
+  --font-letter: "Letter", "Segoe Script", cursive;
   --font-interface: "Interface", system-ui, sans-serif;
 }
 
 @layer base {
   html {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    /* Keep in step with PAPER and FOLDS in effects/dissolve.ts. */
+    --paper:
+      linear-gradient(
+        to bottom,
+        rgb(122 92 52 / 0) 31.1%,
+        rgb(122 92 52 / 0.13) 33.33%,
+        rgb(255 255 255 / 0.5) 33.33%,
+        rgb(255 255 255 / 0) 35.5%,
+        rgb(122 92 52 / 0) 64.5%,
+        rgb(122 92 52 / 0.13) 66.67%,
+        rgb(255 255 255 / 0.5) 66.67%,
+        rgb(255 255 255 / 0) 68.9%
+      ),
+      linear-gradient(to bottom, #fcf7eb, #f4e7cf);
+    background: var(--color-dusk);
+    color: var(--color-cream);
     font-family: var(--font-interface);
     line-height: 1.65;
     -webkit-text-size-adjust: 100%;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-sage-deep);
+    outline: 2px solid var(--color-lamp);
     outline-offset: 4px;
   }
 
@@ -86,8 +97,7 @@
 
   .wordmark {
     font-family: var(--font-letter);
-    font-size: 1.75rem;
-    font-weight: 600;
+    font-size: 1.875rem;
     line-height: 1;
   }
 
@@ -98,48 +108,230 @@
   }
   .languages a {
     padding: 0.625rem 0.5rem;
-    color: var(--color-muted);
+    color: var(--color-haze);
   }
   .languages a[aria-current] {
-    color: var(--color-ink);
+    color: var(--color-cream);
     text-decoration: underline;
-    text-decoration-color: var(--color-sage);
+    text-decoration-color: var(--color-lamp);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.4em;
   }
 
-  /* --- The letter -------------------------------------------------------- */
+  /* --- Sky --------------------------------------------------------------- */
 
-  /* Flat on purpose: the dissolve draws the same sheet, so nothing jumps. */
-  .sheet {
-    background-color: var(--color-sheet);
-    box-shadow:
-      0 1px 2px rgb(70 58 38 / 0.1),
-      0 10px 28px rgb(70 58 38 / 0.12);
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
   }
+  .dusk,
+  .night {
+    position: absolute;
+    inset: 0;
+  }
+  .dusk {
+    background: linear-gradient(
+      to bottom,
+      #1f3448 0%,
+      #35536a 26%,
+      #6d8791 47%,
+      #c9a48c 64%,
+      #f0be88 76%
+    );
+  }
+  .night {
+    background: linear-gradient(
+      to bottom,
+      #0a1420 0%,
+      #11222f 30%,
+      #1d3a4a 56%,
+      #3b5f69 78%
+    );
+    transition: opacity 1.8s ease-out;
+    will-change: opacity;
+  }
+  .stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: #fff6e3;
+  }
+  .dusk .stars {
+    opacity: 0.4;
+  }
+  .twinkle {
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+  .twinkle:nth-child(2) {
+    animation-duration: 7s;
+    animation-delay: -3s;
+  }
+  .twinkle:nth-child(3) {
+    animation-duration: 9s;
+    animation-delay: -5s;
+  }
+
+  /* One for each letter let go, until the page is closed. */
+  .letter-star {
+    position: absolute;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: -2.25rem;
+    background:
+      radial-gradient(closest-side, #fffaec 5%, rgb(255 226 172 / 0.55) 11%, rgb(255 200 124 / 0.14) 40%, transparent),
+      linear-gradient(90deg, transparent 12%, rgb(255 240 210 / 0.75), transparent 88%) center / 100% 1px no-repeat,
+      linear-gradient(transparent 12%, rgb(255 240 210 / 0.75), transparent 88%) center / 1px 100% no-repeat;
+    animation:
+      star-settles 900ms ease-out backwards,
+      star-breathes 4.5s 900ms ease-in-out infinite alternate;
+  }
+
+  .land {
+    position: absolute;
+    inset: auto 0 0;
+    height: max(17rem, 36%);
+  }
+  .land svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .dusk {
+    --far: #9a8d8b;
+    --mid: #55656d;
+    --near: #1d303c;
+  }
+  .night {
+    --far: #2b4a57;
+    --mid: #1a323e;
+    --near: #0b1922;
+  }
+  .ridge-far {
+    fill: var(--far);
+  }
+  .ridge-mid {
+    fill: var(--mid);
+  }
+  .ridge-near {
+    fill: var(--near);
+  }
+  .mist {
+    position: absolute;
+    inset: 22% -30% 30%;
+    background:
+      radial-gradient(closest-side, rgb(255 226 196 / 0.5), transparent) 10% 50% / 55% 90% no-repeat,
+      radial-gradient(closest-side, rgb(255 226 196 / 0.4), transparent) 85% 40% / 60% 80% no-repeat;
+    animation: mist-drifts 38s ease-in-out infinite alternate;
+  }
+  .night .mist {
+    opacity: 0.28;
+  }
+  .mist-low {
+    inset: 38% -30% 20%;
+    animation-duration: 52s;
+    animation-direction: alternate-reverse;
+  }
+  /* --- The letter -------------------------------------------------------- */
 
   .letter {
     display: flex;
     flex: 1;
     flex-direction: column;
     width: 100%;
-    max-width: 45rem;
+    max-width: 43rem;
     margin-inline: auto;
-    padding-inline: clamp(0.75rem, 3vw, 1.5rem);
+    padding-inline: clamp(1rem, 4vw, 1.5rem);
   }
-  /* Fills the space between the header and the bar. The letter scrolls inside
-     it, so "Let it go" stays in reach however long the letter is. */
+  /* Takes the space between the header and the bar, up to the size of a real
+     sheet. The letter scrolls inside it, so "Let it go" stays in reach. */
   .letter-sheet {
     position: relative;
-    flex: 1;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
     min-height: 10rem;
+    max-height: 37rem;
+    margin-block: auto;
+    box-shadow: 0 14px 44px rgb(6 14 24 / 0.42);
+    color: var(--color-ink);
+    perspective: 1400px;
   }
+  /* Text sits above the folding paper. */
+  .letter-sheet > :not(.folds, .sr-only) {
+    z-index: 1;
+  }
+  .folds {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .folds i {
+    position: absolute;
+    inset: 0 0 auto;
+    /* The extra pixel hides the seam where rounding would leave a gap. */
+    height: calc(33.34% + 1px);
+    background-image: var(--paper);
+    background-size: 100% 300%;
+  }
+  .folds i:nth-child(2) {
+    top: 33.33%;
+    background-position: 0 50%;
+  }
+  .folds i:nth-child(3) {
+    top: 66.66%;
+    height: 33.34%;
+    background-position: 0 100%;
+  }
+  .paper {
+    background-image: var(--paper);
+  }
+
+  /* The letter arrives folded in three and opens. Writing works throughout. */
+  .unfolds {
+    animation: shadow-lands 700ms 800ms backwards;
+  }
+  .unfolds .folds {
+    animation: letter-lands 700ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .unfolds .folds i:nth-child(1) {
+    transform-origin: bottom;
+    animation: top-opens 800ms 600ms cubic-bezier(0.35, 0, 0.2, 1) backwards;
+  }
+  .unfolds .folds i:nth-child(3) {
+    transform-origin: top;
+    animation: bottom-opens 750ms 350ms cubic-bezier(0.35, 0, 0.2, 1) backwards;
+  }
+  .unfolds textarea {
+    animation: fade-in 300ms 900ms backwards;
+  }
+  .unfolds .guide p {
+    mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 230% 100%;
+    animation: pen-writes 1100ms ease-in-out backwards;
+  }
+  .unfolds .guide p:nth-child(1) {
+    animation-delay: 1000ms;
+  }
+  .unfolds .guide p:nth-child(2) {
+    animation-delay: 1300ms;
+  }
+  .unfolds .guide p:nth-child(3) {
+    animation-delay: 1700ms;
+  }
+  .unfolds .guide p:nth-child(4) {
+    animation-delay: 2100ms;
+  }
+
   .letter-text {
-    padding: clamp(1.5rem, 5vw, 3.75rem) clamp(1.25rem, 6vw, 4rem);
+    padding: clamp(1.5rem, 5vw, 3.25rem) clamp(1.375rem, 6vw, 3.75rem);
     font-family: var(--font-letter);
-    font-size: clamp(1.4375rem, 1.35rem + 0.4vw, 1.625rem);
-    font-weight: 500;
-    line-height: 1.65;
+    font-size: clamp(1.5rem, 1.4rem + 0.4vw, 1.6875rem);
+    line-height: 1.7;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -150,9 +342,9 @@
     height: 100%;
     resize: none;
     background: transparent;
-    caret-color: var(--color-sage-deep);
+    caret-color: #b4572f;
     scroll-padding-block: 1.5rem;
-    scrollbar-color: var(--color-sand) transparent;
+    scrollbar-color: #d9c39f transparent;
     scrollbar-width: thin;
   }
   /* The caret marks the place. A ring around a sheet of paper would not. */
@@ -160,17 +352,20 @@
     outline: none;
   }
   .guide {
-    /* Fainter than the visitor's ink, and still 4.5:1 on the sheet. */
-    color: #756e63;
-    font-weight: 400;
+    color: var(--color-faded);
     text-wrap: balance;
     pointer-events: none;
     transition:
       opacity 240ms,
       visibility 240ms;
   }
+  /* The padding gives Charm's tall Thai marks room inside the mask. */
+  .guide p {
+    margin-block: -0.4em;
+    padding-block: 0.4em;
+  }
   .guide p + p {
-    margin-top: 0.6em;
+    margin-top: 0.05em;
   }
   /* Out of the flow once writing starts, so the sheet can shrink above a
      phone's keyboard. */
@@ -182,13 +377,13 @@
     visibility: hidden;
   }
   @media (max-width: 22rem) {
+    .bar .button-primary {
+      padding-inline: 1.125rem;
+    }
     .letter-text {
       font-size: 1.3125rem;
-      line-height: 1.55;
+      line-height: 1.6;
     }
-  }
-  .fresh {
-    animation: fade-in 600ms both;
   }
 
   .bar {
@@ -213,7 +408,7 @@
     }
   }
   .bar-note {
-    color: var(--color-muted);
+    color: var(--color-haze);
     font-size: 0.9375rem;
     line-height: 1.5;
     text-wrap: balance;
@@ -233,20 +428,19 @@
   }
   .quiet-links a {
     padding-block: 0.25rem;
-    color: var(--color-muted);
+    color: var(--color-haze);
     text-decoration: underline;
-    text-decoration-color: var(--color-sand);
+    text-decoration-color: rgb(203 213 218 / 0.4);
     text-underline-offset: 0.3em;
   }
   .quiet-links a:hover {
-    color: var(--color-ink);
+    color: var(--color-cream);
   }
 
   .heading {
     font-family: var(--font-letter);
     font-size: clamp(2rem, 1.7rem + 1.2vw, 2.75rem);
-    font-weight: 500;
-    line-height: 1.25;
+        line-height: 1.25;
     text-wrap: balance;
   }
 
@@ -261,33 +455,38 @@
     font-size: 1.0625rem;
     font-weight: 500;
     line-height: 1.4;
+    white-space: nowrap;
     transition:
-      background-color 150ms,
+      background-color 400ms,
+      box-shadow 400ms,
       color 150ms;
   }
   .button-primary {
     padding: 0.625rem 1.5rem;
     border-radius: 3px;
-    background: var(--color-sage-deep);
-    color: var(--color-sheet);
+    background: var(--color-lamp);
+    box-shadow: 0 0 30px rgb(245 203 145 / 0.3);
+    color: #1b2a36;
   }
   .button-primary:hover {
-    background: #3d4a3a;
+    background: #ffdcaa;
   }
+  /* A lamp that is still off. It lights with the first words. */
   .button-primary:disabled {
-    background: var(--color-sand);
-    color: #655e54;
+    background: rgb(203 213 218 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(203 213 218 / 0.35);
+    color: var(--color-haze);
     cursor: default;
   }
   .button-quiet {
     padding: 0.625rem 0.25rem;
     text-decoration: underline;
-    text-decoration-color: var(--color-sage);
+    text-decoration-color: var(--color-lamp);
     text-decoration-thickness: 1.5px;
     text-underline-offset: 0.35em;
   }
   .button-quiet:hover {
-    color: var(--color-sage-deep);
+    color: var(--color-lamp);
   }
 
   /* --- Release ----------------------------------------------------------- */
@@ -327,39 +526,53 @@
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: center;
-    gap: 2rem;
-    padding: 1.5rem clamp(0.5rem, 2vw, 1rem);
+    justify-content: flex-start;
+    gap: 1.5rem;
+    /* Leaves the upper sky to the star. */
+    padding: 26svh clamp(0.5rem, 2vw, 1rem) 1.5rem;
   }
   .closing-words {
     font-family: var(--font-letter);
-    font-size: clamp(2.5rem, 1.8rem + 2.6vw, 4rem);
-    font-weight: 500;
-    letter-spacing: -0.015em;
-    line-height: 1.08;
+    font-size: clamp(2.75rem, 2rem + 2.8vw, 4.25rem);
+    line-height: 1.25;
     text-wrap: balance;
     white-space: pre-line;
-    animation: fade-in 800ms both;
+    /* Room for Charm's tall Thai marks, which the mask would cut off. */
+    padding: 0.25em 0.2em 0.1em 0;
+    mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 230% 100%;
+    animation: pen-writes 1600ms ease-in-out backwards;
   }
   :lang(th) .closing-words {
-    letter-spacing: 0;
-    line-height: 1.4;
+    line-height: 1.5;
   }
   .closing .button-quiet {
-    animation: fade-in 800ms 700ms both;
+    animation: fade-in 800ms 1200ms both;
   }
 
   /* --- Privacy, language door, not found --------------------------------- */
 
   .prose {
-    width: 100%;
+    width: calc(100% - 2rem);
     max-width: 44rem;
-    padding: clamp(1rem, 5vh, 3rem) clamp(1.25rem, 5vw, 4rem) 5rem;
+    margin: 0 auto 3rem;
+    padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.25rem, 5vw, 3.75rem);
+    background: linear-gradient(to bottom, #fcf7eb, #f4e7cf);
+    box-shadow: 0 14px 44px rgb(6 14 24 / 0.42);
+    color: var(--color-ink);
     font-size: 1.0625rem;
     line-height: 1.75;
   }
+  .prose :focus-visible {
+    outline-color: var(--color-ink);
+  }
+  .prose .button-quiet {
+    text-decoration-color: #b4572f;
+  }
+  .prose .button-quiet:hover {
+    color: #8f3f1d;
+  }
   .prose-title {
-    font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+    font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem);
     line-height: 1.15;
   }
   :lang(th) .prose-title {
@@ -370,8 +583,7 @@
   }
   .prose h2 {
     font-family: var(--font-letter);
-    font-size: 1.625rem;
-    font-weight: 600;
+    font-size: 1.75rem;
     line-height: 1.4;
   }
   .prose p {
@@ -385,8 +597,8 @@
   }
   .support {
     scroll-margin-top: 2rem;
-    padding: 1.75rem clamp(1.25rem, 5vw, 2rem);
-    background: var(--color-sheet);
+    padding: 1.5rem clamp(1.125rem, 5vw, 1.75rem);
+    background: rgb(245 203 145 / 0.3);
   }
   .prose-back {
     margin-top: 2.5rem;
@@ -411,7 +623,7 @@
   .door-links a {
     padding-block: 0.75rem;
     text-decoration: underline;
-    text-decoration-color: var(--color-sage);
+    text-decoration-color: var(--color-lamp);
     text-underline-offset: 0.35em;
   }
 }
@@ -427,9 +639,72 @@
   }
 }
 
+@keyframes letter-lands {
+  from {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.94);
+  }
+}
+@keyframes shadow-lands {
+  from {
+    box-shadow: 0 14px 44px rgb(6 14 24 / 0);
+  }
+}
+/* The flaps start just short of flat, folded towards the reader. */
+@keyframes top-opens {
+  from {
+    filter: brightness(0.86);
+    transform: rotateX(-177deg);
+  }
+}
+@keyframes bottom-opens {
+  from {
+    filter: brightness(0.9);
+    transform: rotateX(178deg);
+  }
+}
+@keyframes pen-writes {
+  from {
+    mask-position: 100% 0;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.45;
+  }
+}
+@keyframes star-settles {
+  from {
+    transform: scale(1.7);
+  }
+}
+@keyframes star-breathes {
+  to {
+    opacity: 0.72;
+    transform: scale(0.88);
+  }
+}
+@keyframes mist-drifts {
+  from {
+    transform: translateX(-9%);
+  }
+  to {
+    transform: translateX(9%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fresh,
-  .closing-words,
+  .twinkle,
+  .mist,
+  .letter-star,
+  .unfolds,
+  .unfolds *,
+  .closing-words {
+    animation: none !important;
+  }
+  .night {
+    transition-duration: 0s;
+  }
   .closing .button-quiet,
   .skip {
     animation-duration: 200ms;

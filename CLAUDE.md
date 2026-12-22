@@ -6,6 +6,8 @@ A small, private web experience for writing a letter and letting it go. See READ
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
 - One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
+- The look is a letter under an evening sky: Charm for handwriting, warm lamp light for what can be pressed.
+- Ambient motion uses only `transform` and `opacity`, stops with reduced motion, and never delays writing.
 - Do not widen the scope without asking. Dissolve is the only release effect.
 
 ## Privacy, not negotiable

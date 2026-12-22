@@ -79,6 +79,33 @@ test("words typed before the page has finished loading are kept", async ({ page 
   await expect(letter(page)).toHaveValue("Fictional");
 });
 
+test("words typed at the very moment the page starts up are kept", async ({ page }) => {
+  // React marks the field as its own just before the page can hear it. Typing
+  // in that gap once emptied the letter.
+  await page.addInitScript(() => {
+    const define = Object.defineProperty;
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!;
+    let typed = false;
+    Object.defineProperty = function (target, key, descriptor) {
+      const result = define(target, key, descriptor);
+      if (!typed && key === "value" && target instanceof HTMLTextAreaElement) {
+        typed = true;
+        queueMicrotask(() => {
+          setValue.call(target, "Fictional");
+          target.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      }
+      return result;
+    } as typeof Object.defineProperty;
+  });
+  await page.goto("/en/");
+  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(letter(page)).toHaveValue("Fictional");
+});
+
 test("a blank letter cannot be released", async ({ page }) => {
   await write(page, "  \n  ");
   await expect(button(page, "Let it go")).toBeDisabled();
@@ -163,6 +190,44 @@ for (const place of ["the letter", "the privacy page"]) {
     await expect(letter(page)).toHaveValue("");
   });
 }
+
+test("the sky darkens while writing and keeps a star for each letter", async ({ page }) => {
+  await page.goto("/en/");
+  const sky = page.locator(".sky");
+  const stars = page.getByTestId("letter-star");
+  await expect(sky).toHaveAttribute("data-night", "0");
+  await letter(page).fill("Fictional. ".repeat(10));
+  const partly = Number(await sky.getAttribute("data-night"));
+  expect(partly).toBeGreaterThan(0.2);
+  expect(partly).toBeLessThan(0.9);
+
+  for (const count of [1, 2]) {
+    await letter(page).fill("Fictional");
+    await release(page);
+    await expect(sky).toHaveAttribute("data-night", "1");
+    await button(page, "Skip").click();
+    await expect(stars).toHaveCount(count);
+    await button(page, "Write another letter").click();
+  }
+});
+
+test("writing works while the letter is still unfolding", async ({ page }) => {
+  await page.goto("/en/");
+  await expect(page.locator(".unfolds")).toBeVisible();
+  await letter(page).pressSequentially("Fictional");
+  await expect(letter(page)).toHaveValue("Fictional");
+  await expect(button(page, "Let it go")).toBeEnabled();
+});
+
+test("reduced motion keeps the page still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en/");
+  await expect(page.getByText("Dear you,")).toBeVisible();
+  const running = await page.evaluate(
+    () => document.getAnimations().filter((a) => a.playState === "running").length,
+  );
+  expect(running).toBe(0);
+});
 
 test("reduced motion fades instead of dissolving", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

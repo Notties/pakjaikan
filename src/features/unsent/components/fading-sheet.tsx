@@ -30,7 +30,7 @@ export function FadingSheet({
       className="fading-sheet"
       style={{ animationDuration: `${FADE_MS}ms` }}
     >
-      <div className="sheet" style={place(trace.sheet)} />
+      <div className="paper" style={place(trace.sheet)} />
       {trace.lines.map((line, index) => (
         <div key={index} className="fading-line" style={place(line)} />
       ))}

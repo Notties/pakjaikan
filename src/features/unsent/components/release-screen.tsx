@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionary";
 import { startDissolve } from "../effects/dissolve";
+import { starPlace } from "../effects/star-place";
 import { useUnsent } from "../model/unsent.store";
 import { FadingSheet } from "./fading-sheet";
 
@@ -9,20 +10,21 @@ const prefersReducedMotion = () =>
 
 export function ReleaseScreen({ dict }: { dict: Dictionary }) {
   const trace = useUnsent((state) => state.trace);
-  const { finishRelease } = useUnsent.getState();
+  const { finishRelease, closingIndex } = useUnsent.getState();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [fadeOnly, setFadeOnly] = useState(prefersReducedMotion);
 
   useEffect(() => {
     if (fadeOnly || !trace || !canvas.current) return;
     try {
-      return startDissolve(canvas.current, trace, finishRelease);
+      const star = starPlace(closingIndex);
+      return startDissolve(canvas.current, trace, star, finishRelease);
     } catch {
       // The letter is already gone from state, so only the visual changes.
       const fallback = requestAnimationFrame(() => setFadeOnly(true));
       return () => cancelAnimationFrame(fallback);
     }
-  }, [fadeOnly, trace, finishRelease]);
+  }, [fadeOnly, trace, closingIndex, finishRelease]);
 
   return (
     <>

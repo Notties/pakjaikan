@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { DocumentHead } from "@/components/document-head";
 import { DraftGuard } from "@/features/unsent/components/draft-guard";
+import { Sky } from "@/features/unsent/components/sky";
 import { getDictionary, isLang, LANGS } from "@/i18n";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
@@ -11,7 +12,7 @@ export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
 export const viewport: Viewport = {
-  themeColor: "#F5F1E8",
+  themeColor: "#1F3448",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -52,6 +53,7 @@ export default async function LangLayout({
       <DocumentHead />
       <body>
         <DraftGuard />
+        <Sky />
         {children}
       </body>
     </html>
