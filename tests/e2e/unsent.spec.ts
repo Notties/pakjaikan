@@ -593,7 +593,7 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
   );
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByRole("link", { name: "1323" })).toBeVisible();
-  await page.getByRole("link", { name: "กลับไปที่ Unsent" }).click();
+  await page.getByRole("link", { name: "กลับไปหน้าเขียน" }).click();
   await expect(page.getByLabel("จดหมายของคุณ")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(missing).toEqual([]);

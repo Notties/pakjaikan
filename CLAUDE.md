@@ -1,8 +1,9 @@
 @AGENTS.md
 
-# Unsent
+# นั่งพักก่อน / Sit a While
 
 A small, private web experience for writing a letter and letting it go. See README.md for structure and commands.
+It was called Unsent before; people see the new name, and the folder and the code keep the old one.
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
 - One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.

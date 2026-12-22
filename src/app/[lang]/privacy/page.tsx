@@ -23,11 +23,11 @@ export default async function PrivacyPage({
 }: PageProps<"/[lang]/privacy">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const { privacy, support } = getDictionary(lang);
+  const { name, privacy, support } = getDictionary(lang);
 
   return (
     <>
-      <SiteHeader home={`/${lang}/`} />
+      <SiteHeader name={name} home={`/${lang}/`} />
       <main className="about prose">
         <h1 className="heading">{privacy.heading}</h1>
         <PrivacyText text={privacy} />

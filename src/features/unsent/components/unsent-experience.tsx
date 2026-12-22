@@ -57,7 +57,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   return (
     <>
       <div className="page" data-quiet={quiet || undefined}>
-        <SiteHeader>
+        <SiteHeader name={dict.name}>
           <SoundButton label={dict.sound} />
         </SiteHeader>
         <main ref={main} className="page-main">

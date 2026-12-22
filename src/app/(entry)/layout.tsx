@@ -5,7 +5,7 @@ import "../globals.css";
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
-  title: "Unsent",
+  title: "Sit a While — นั่งพักก่อน",
   description: "Words we never said. คำที่ไม่เคยได้พูด",
   alternates: { ...languageAlternates("th"), canonical: "/" },
   openGraph: { images: ["/og-en.jpg"] },

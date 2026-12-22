@@ -1,11 +1,12 @@
 import type { Dictionary } from "./dictionary";
 
 export const en: Dictionary = {
+  name: "sit a while",
   meta: {
-    title: "Unsent — Words we never said",
+    title: "Sit a While — Words we never said",
     description:
       "A quiet place to write a letter you won't send, then let it go. No account, and nothing is saved.",
-    privacyTitle: "Privacy — Unsent",
+    privacyTitle: "Privacy — Sit a While",
   },
   sound: "Writing sound",
   letter: {
@@ -48,14 +49,14 @@ export const en: Dictionary = {
       {
         heading: "While you write",
         body: [
-          "Unsent does not intentionally save or transmit your letter. Your writing is held temporarily in this browser while you use the page.",
-          "There is no account, no database, no analytics and no AI reading along. Unsent does not use cookies or browser storage.",
+          "This site does not intentionally save or transmit your letter. Your writing is held temporarily in this browser while you use the page.",
+          "There is no account, no database, no analytics and no AI reading along. The site does not use cookies or browser storage.",
         ],
       },
       {
         heading: "When it's gone",
         body: [
-          "Letting a letter go, refreshing or closing the page all remove it from Unsent. We have no copy to give back.",
+          "Letting a letter go, refreshing or closing the page all remove it from this site. We have no copy to give back.",
         ],
       },
       {
@@ -65,11 +66,11 @@ export const en: Dictionary = {
         ],
       },
     ],
-    back: "Back to Unsent",
+    back: "Back to the page",
   },
   support: {
     heading: "If you'd like someone to listen",
-    body: "Unsent is a place to write. It isn't treatment, and nobody is reading on the other side. At the Mental Health Hotline in Thailand, someone will pick up.",
+    body: "This is a place to write. It isn't treatment, and nobody is reading on the other side. At the Mental Health Hotline in Thailand, someone will pick up.",
     hotline: "Free to call\n24 hours a day",
     dangerBefore: "If a life is in danger in Thailand, call ",
     dangerAfter: ".",

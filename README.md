@@ -1,6 +1,7 @@
-# Unsent
+# นั่งพักก่อน / Sit a While
 
 A quiet place to write a letter you won't send, then let it go. Thai and English.
+It was called Unsent at first, and the folder and the code still say so.
 
 It is one white page with two friends and a cat on a bench, drawn in pencil. An empty letter is open when you
 arrive, with a small pencil waiting beside it that writes along with you. The friends lean closer while you write. Hold

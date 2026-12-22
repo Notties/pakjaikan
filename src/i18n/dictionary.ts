@@ -1,4 +1,6 @@
 export interface Dictionary {
+  /** What the site is called. */
+  name: string;
   meta: { title: string; description: string; privacyTitle: string };
   /** Names the button that turns the scratch of the pencil on and off. */
   sound: string;

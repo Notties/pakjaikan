@@ -21,7 +21,7 @@ export async function generateMetadata({
 }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const { meta } = getDictionary(lang);
+  const { name, meta } = getDictionary(lang);
 
   return {
     metadataBase: SITE_URL,
@@ -30,7 +30,7 @@ export async function generateMetadata({
     referrer: "no-referrer",
     openGraph: {
       type: "website",
-      siteName: "Unsent",
+      siteName: name,
       title: meta.title,
       description: meta.description,
       locale: lang === "th" ? "th_TH" : "en_US",
