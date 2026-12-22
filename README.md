@@ -2,7 +2,8 @@
 
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 
-Welcome → Write → Read it over → Dissolve → Closing words
+It is one page. An empty sheet is open when you arrive, with a short letter of guidance on it that gives way
+to yours. Press "Let it go", confirm on the same spot, and the sheet dissolves.
 
 ## Run it
 
@@ -28,17 +29,18 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 
 ## How it is put together
 
-- `src/features/unsent/model` holds the Zustand store. Every action names the stages it may run from.
-- `src/features/unsent/components` has one file per screen.
+- `src/features/unsent/model` holds the Zustand store. Every action names the stage it may run from.
+- `src/features/unsent/components` holds the page and its three states: `letter`, `release-screen`, `closing`.
 - `src/features/unsent/effects` measures the letter and draws the dissolve.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
 - `src/app/(entry)` is `/`, which sends people to `/th/` or `/en/`. `src/app/[lang]` is everything else.
 
 ### The dissolve
 
-When a letter is released, the page measures the sheet and the rectangle of each line, and the text is
-cleared from state in the same step. The canvas only ever receives those shapes. It draws marks of the same
-length and crumbles them from the last line up, so the name goes last. With reduced motion, or if canvas is
+When a letter is released, the page measures the sheet and the rectangle of each line showing on it, and the
+text is cleared from state in the same step. A text field cannot report its own lines, so a hidden copy is laid
+out, measured and removed before the browser paints. The canvas only ever receives the shapes. It draws marks
+of the same length and crumbles them from the last line up, so the opening words go last. With reduced motion, or if canvas is
 unavailable, the sheet fades instead.
 
 ## Privacy

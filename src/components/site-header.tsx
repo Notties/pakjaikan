@@ -28,23 +28,25 @@ export function SiteHeader({
       ) : (
         <span className="wordmark">unsent.</span>
       )}
-      {!hideLanguages && (
-        <nav aria-label={languageLabel} className="languages">
-          {LANGS.map((option) => (
-            <Link
-              key={option}
-              href={`/${option}/${path}`}
-              lang={option}
-              hrefLang={option}
-              scroll={false}
-              replace
-              aria-current={option === lang ? "true" : undefined}
-            >
-              {NAMES[option]}
-            </Link>
-          ))}
-        </nav>
-      )}
+      {/* Hidden, not removed, so the header keeps its height. */}
+      <nav
+        aria-label={languageLabel}
+        className={hideLanguages ? "languages invisible" : "languages"}
+      >
+        {LANGS.map((option) => (
+          <Link
+            key={option}
+            href={`/${option}/${path}`}
+            lang={option}
+            hrefLang={option}
+            scroll={false}
+            replace
+            aria-current={option === lang ? "true" : undefined}
+          >
+            {NAMES[option]}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

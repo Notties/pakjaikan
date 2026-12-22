@@ -121,7 +121,7 @@ function plan(area: Rect, lines: Rect[]) {
   const bottom = area.y + area.height;
 
   for (let y = area.y - SHADOW_REACH; y < bottom + SHADOW_REACH; y += step) {
-    // The last line goes first, so the name at the top is the last to leave.
+    // The last line goes first, so the opening words are the last to leave.
     const order = clamp(1 - (y - area.y) / area.height, 0, 1);
     const row = lines.filter(
       (line) => y + step > line.y + line.height * 0.3 && y < line.y + line.height * 0.75,

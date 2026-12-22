@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionary";
 import { startDissolve } from "../effects/dissolve";
-import { prefersReducedMotion } from "../effects/sheet-transition";
 import { useUnsent } from "../model/unsent.store";
 import { FadingSheet } from "./fading-sheet";
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function ReleaseScreen({ dict }: { dict: Dictionary }) {
   const trace = useUnsent((state) => state.trace);
@@ -25,7 +27,7 @@ export function ReleaseScreen({ dict }: { dict: Dictionary }) {
   return (
     <>
       <p
-        data-stage-heading
+        data-arrive
         tabIndex={-1}
         role="status"
         className="sr-only"

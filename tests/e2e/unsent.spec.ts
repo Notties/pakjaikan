@@ -1,140 +1,173 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const LETTER = "Fictional words, line one.\nบรรทัดที่สองเป็นเรื่องสมมติ 💌";
-const MARKERS = ["Fictional", "สมมติ", "Test Person"];
+const MARKERS = ["Fictional", "สมมติ"];
+/** Longer than the pause that tells a second press from a double click. */
+const A_MOMENT = 600;
 
-async function write(page: Page, content = LETTER) {
-  await page.goto("/en/");
-  await page.getByRole("button", { name: "Begin writing" }).click();
-  await page.getByLabel("Who is it for? (optional)").fill("Test Person");
-  await page.getByLabel("Your letter").fill(content);
-}
-
-async function writeAndRelease(page: Page) {
-  await write(page);
-  await page.getByRole("button", { name: "Read it over" }).click();
-  await page.getByRole("button", { name: "Let it go" }).click();
-}
-
+const letter = (page: Page) => page.getByLabel("Your letter");
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
 const closing = (page: Page) =>
   page.getByRole("heading", { name: "Some things can rest here." });
 
-test("the whole journey, then another empty letter", async ({ page }) => {
-  await writeAndRelease(page);
-  await expect(page.locator("canvas")).toBeVisible();
-  await expect(page.getByText("Fictional words")).toHaveCount(0);
-  await expect(closing(page)).toBeFocused({ timeout: 8000 });
+async function write(page: Page, content = LETTER) {
+  await page.goto("/en/");
+  await letter(page).fill(content);
+}
 
-  await page.getByRole("button", { name: "Write another letter" }).click();
-  await expect(page.getByLabel("Your letter")).toHaveValue("");
-  await expect(page.getByLabel("Who is it for? (optional)")).toHaveValue("");
+async function release(page: Page) {
+  await button(page, "Let it go").click();
+  await page.waitForTimeout(A_MOMENT);
+  await button(page, "Yes, let it go").click();
+}
+
+test("the page opens ready to write", async ({ page }, info) => {
+  await page.goto("/en/");
+  await expect(page.getByText("Dear you,")).toBeVisible();
+  await expect(button(page, "Let it go")).toBeDisabled();
+  if (info.project.name === "phone") await letter(page).tap();
+  await expect(letter(page)).toBeFocused();
+
+  await page.keyboard.type("Fictional");
+  await expect(letter(page)).toHaveValue("Fictional");
+  await expect(page.getByText("Dear you,")).toBeHidden();
+  await expect(button(page, "Let it go")).toBeEnabled();
+
+  await letter(page).fill("");
+  await expect(page.getByText("Dear you,")).toBeVisible();
 });
 
-test("a tap before the page has finished loading still counts", async ({ page }) => {
-  await page.route("**/*.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    await route.continue();
-  });
-  await page.goto("/en/", { waitUntil: "commit" });
-  await page.getByRole("button", { name: "Begin writing" }).click();
-  await expect(page.getByLabel("Your letter")).toHaveCount(0);
-  await expect(page.getByLabel("Your letter")).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.waitForTimeout(800);
-  await expect(page.getByRole("button", { name: "Begin writing" })).toBeVisible();
+test("the whole journey, then another empty letter", async ({ page }) => {
+  await write(page);
+  await release(page);
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(letter(page)).toHaveCount(0);
+  await expect(closing(page)).toBeFocused({ timeout: 8000 });
+
+  await button(page, "Write another letter").click();
+  await expect(letter(page)).toHaveValue("");
+  await expect(letter(page)).toBeFocused();
 });
 
 test("the journey works in Thai", async ({ page }) => {
   await page.goto("/th/");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
-  await page.getByRole("button", { name: "เริ่มเขียน" }).click();
-  await page.getByLabel("ข้อความในจดหมาย").fill("เรื่องสมมติที่ไม่เคยเล่า");
-  await page.getByRole("button", { name: "อ่านทวนอีกครั้ง" }).click();
-  await page.getByRole("button", { name: "ปล่อยไป" }).click();
-  await page.getByRole("button", { name: "ข้าม" }).click();
+  await page.getByLabel("จดหมายของคุณ").fill("เรื่องสมมติที่ไม่เคยเล่า");
+  await button(page, "ปล่อยไป").click();
+  await expect(page.getByText("ปล่อยแล้วเอากลับมาไม่ได้")).toBeVisible();
+  await page.waitForTimeout(A_MOMENT);
+  await button(page, "ปล่อยเลย").click();
+  await button(page, "ข้าม").click();
   await expect(
     page.getByRole("heading", { name: "บางเรื่อง วางไว้ตรงนี้ก็ได้" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "กลับหน้าแรก" }).click();
-  await expect(page.getByRole("button", { name: "เริ่มเขียน" })).toBeVisible();
+  await button(page, "เขียนอีกฉบับ").click();
+  await expect(page.getByLabel("จดหมายของคุณ")).toHaveValue("");
 });
 
-test("a blank letter cannot continue", async ({ page }) => {
-  await write(page, "  \n  ");
-  await expect(page.getByRole("button", { name: "Read it over" })).toBeDisabled();
-});
-
-test("reading it over keeps the draft and its line breaks", async ({ page }) => {
-  await write(page);
-  await page.getByRole("button", { name: "Read it over" }).click();
-  await expect(page.locator("p.letter-text")).toHaveText(LETTER, {
-    useInnerText: true,
+test("words typed before the page has finished loading are kept", async ({ page }) => {
+  await page.route("**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
   });
-  await page.getByRole("button", { name: "Keep writing" }).click();
-  await expect(page.getByLabel("Your letter")).toHaveValue(LETTER);
+  await page.goto("/en/", { waitUntil: "commit" });
+  await letter(page).pressSequentially("Fictional");
+  await expect(page.getByText("Dear you,")).toBeHidden();
+  await expect(button(page, "Let it go")).toBeDisabled();
+  await expect(button(page, "Let it go")).toBeEnabled();
+  await expect(letter(page)).toHaveValue("Fictional");
 });
 
-test("the line being written is never covered in a long letter", async ({ page }) => {
+test("a blank letter cannot be released", async ({ page }) => {
+  await write(page, "  \n  ");
+  await expect(button(page, "Let it go")).toBeDisabled();
+});
+
+test("one press only asks, and the letter can still be edited", async ({ page }) => {
+  await write(page);
+  const warning = page.getByText("Once it's gone, it can't come back.");
+
+  await button(page, "Let it go").click();
+  await expect(warning).toBeVisible();
+  await button(page, "Keep writing").click();
+  await expect(warning).toHaveCount(0);
+  await expect(letter(page)).toBeFocused();
+
+  await button(page, "Let it go").click();
+  await letter(page).press("End");
+  await expect(warning).toHaveCount(0);
+  await expect(letter(page)).toHaveValue(LETTER);
+
+  await button(page, "Let it go").click();
+  await page.keyboard.press("Escape");
+  await expect(warning).toHaveCount(0);
+});
+
+test("a double click asks instead of releasing", async ({ page }) => {
+  await write(page);
+  await button(page, "Let it go").dblclick();
+  await expect(button(page, "Yes, let it go")).toBeVisible();
+  await expect(letter(page)).toHaveValue(LETTER);
+});
+
+test("a long letter keeps the last line and the button in view", async ({ page }) => {
   await write(page, "The rain had just stopped. ".repeat(150));
-  await page.getByLabel("Your letter").focus();
+  await letter(page).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("Fictional end");
-  const gap = await page.evaluate(() => {
-    const box = (selector: string) =>
-      document.querySelector(selector)!.getBoundingClientRect();
+  await expect(button(page, "Let it go")).toBeInViewport({ ratio: 1 });
+  const { below, pageScrolls } = await page.evaluate(() => {
+    const field = document.querySelector("textarea")!;
     return {
-      aboveBar: box(".actions").top - box("textarea").bottom,
-      aboveEdge: innerHeight - box("textarea").bottom,
+      below: field.scrollHeight - field.clientHeight - field.scrollTop,
+      pageScrolls: document.documentElement.scrollHeight > innerHeight,
     };
   });
-  expect(gap.aboveBar).toBeGreaterThanOrEqual(0);
-  expect(gap.aboveEdge).toBeGreaterThanOrEqual(0);
+  // What is left to scroll is only the empty margin under the last line.
+  const margin = await letter(page).evaluate((field) =>
+    parseFloat(getComputedStyle(field).paddingBottom),
+  );
+  expect(below).toBeLessThanOrEqual(margin);
+  expect(pageScrolls).toBe(false);
 });
 
-test("switching language keeps the draft", async ({ page }) => {
+test("the draft survives a language switch and a look at privacy", async ({ page }) => {
   await write(page);
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await page.getByRole("link", { name: "Back to Unsent" }).click();
+  await expect(letter(page)).toHaveValue(LETTER);
+
   await page.getByRole("link", { name: "ไทย" }).click();
-  await expect(page.getByLabel("ข้อความในจดหมาย")).toHaveValue(LETTER);
+  await expect(page.getByLabel("จดหมายของคุณ")).toHaveValue(LETTER);
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page).toHaveTitle(/คำที่ไม่เคยได้พูด/);
 });
 
-test("leaving a draft asks first", async ({ page }) => {
-  await write(page);
-  await page.getByRole("button", { name: "Back" }).click();
-  const dialog = page.getByRole("dialog", { name: "Leave this letter?" });
-  await dialog.getByRole("button", { name: "Keep writing" }).click();
-  await expect(page.getByLabel("Your letter")).toHaveValue(LETTER);
-
-  await page.getByRole("button", { name: "Back" }).click();
-  await dialog.getByRole("button", { name: "Clear and leave" }).click();
-  await page.getByRole("button", { name: "Begin writing" }).click();
-  await expect(page.getByLabel("Your letter")).toHaveValue("");
-});
-
-test("refreshing a draft warns first", async ({ page }) => {
-  await write(page);
-  const warned = page.waitForEvent("dialog");
-  const reload = page.reload();
-  const dialog = await warned;
-  expect(dialog.type()).toBe("beforeunload");
-  await dialog.accept();
-  await reload;
-  await expect(page.getByRole("button", { name: "Begin writing" })).toBeVisible();
-});
-
-test("a double click on Let it go does not skip the release", async ({ page }) => {
-  await write(page);
-  await page.getByRole("button", { name: "Read it over" }).click();
-  await page.getByRole("button", { name: "Let it go" }).dblclick();
-  await expect(page.locator("canvas")).toBeVisible();
-  await page.waitForTimeout(400);
-  await expect(page.locator("canvas")).toBeVisible();
-});
+for (const place of ["the letter", "the privacy page"]) {
+  test(`refreshing ${place} warns before losing a draft`, async ({ page }) => {
+    await write(page);
+    if (place === "the privacy page") {
+      await page.getByRole("link", { name: "Privacy" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "What happens to your letter",
+      );
+    }
+    const warned = page.waitForEvent("dialog");
+    const reload = page.reload();
+    const dialog = await warned;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.accept();
+    await reload;
+    await page.goto("/en/");
+    await expect(letter(page)).toHaveValue("");
+  });
+}
 
 test("reduced motion fades instead of dissolving", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await writeAndRelease(page);
+  await write(page);
+  await release(page);
   await expect(page.getByTestId("fading-sheet")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(closing(page)).toBeVisible();
@@ -144,26 +177,50 @@ test("without canvas the letter still goes", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await writeAndRelease(page);
+  await write(page);
+  await release(page);
   await expect(page.getByTestId("fading-sheet")).toBeVisible();
   await expect(closing(page)).toBeVisible();
+});
+
+test("the marks that dissolve sit where the lines were", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await write(page, "One.\n\nThree is a longer line.");
+  const field = await letter(page).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      left: box.left + parseFloat(style.paddingLeft),
+      top: box.top + parseFloat(style.paddingTop),
+      lineHeight: parseFloat(style.lineHeight),
+    };
+  });
+  await release(page);
+  const marks = await page.locator(".fading-line").evaluateAll((lines) =>
+    lines.map((line) => {
+      const { x, y, width, height } = line.getBoundingClientRect();
+      return { x, middle: y + height / 2, width };
+    }),
+  );
+  expect(marks).toHaveLength(2);
+  expect(marks[1].width).toBeGreaterThan(marks[0].width * 2);
+  for (const [index, row] of [0, 2].entries()) {
+    expect(Math.abs(marks[index].x - field.left)).toBeLessThan(2);
+    const expected = field.top + field.lineHeight * (row + 0.5);
+    expect(Math.abs(marks[index].middle - expected)).toBeLessThan(6);
+  }
 });
 
 test("the keyboard alone can finish the journey", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "No hardware keyboard");
   await page.goto("/en/");
-  await page.getByRole("button", { name: "Begin writing" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Your letter")).toBeFocused();
+  await expect(letter(page)).toBeFocused();
   await page.keyboard.type("Fictional");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(button(page, "Let it go")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Let this one go?" })).toBeFocused();
-  for (const name of ["Keep writing", "Let it go"]) {
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name })).toBeFocused();
-  }
+  await expect(button(page, "Yes, let it go")).toBeFocused();
+  await page.waitForTimeout(A_MOMENT);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -194,9 +251,7 @@ test("the letter is never sent, stored, logged or put in the URL", async ({
 
   await write(page);
   await inspect();
-  await page.getByRole("button", { name: "Read it over" }).click();
-  await inspect();
-  await page.getByRole("button", { name: "Let it go" }).click();
+  await release(page);
   await inspect();
   expect(await page.content()).not.toContain("Fictional");
   await expect(closing(page)).toBeVisible({ timeout: 8000 });
@@ -223,7 +278,7 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByRole("link", { name: "1323" })).toBeVisible();
   await page.getByRole("link", { name: "กลับไปที่ Unsent" }).click();
-  await expect(page.getByRole("button", { name: "เริ่มเขียน" })).toBeVisible();
+  await expect(page.getByLabel("จดหมายของคุณ")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(missing).toEqual([]);
 });
@@ -249,9 +304,9 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
       expect(await fits(), `${path} at ${width}`).toBe(true);
     }
     await page.goto("/th/");
-    await page.getByRole("button", { name: "เริ่มเขียน" }).click();
-    await page.getByLabel("ข้อความในจดหมาย").fill("ยาว".repeat(300) + "x".repeat(300));
-    expect(await fits(), `writing at ${width}`).toBe(true);
+    await page.getByLabel("จดหมายของคุณ").fill("ยาว".repeat(300) + "x".repeat(300));
+    await button(page, "ปล่อยไป").click();
+    expect(await fits(), `asking at ${width}`).toBe(true);
     page.once("dialog", (dialog) => dialog.accept());
   }
 });

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { DocumentHead } from "@/components/document-head";
-import { REMEMBER_EARLY_BEGIN } from "@/features/unsent/early-begin";
+import { DraftGuard } from "@/features/unsent/components/draft-guard";
 import { getDictionary, isLang, LANGS } from "@/i18n";
 import { SITE_URL } from "@/lib/site";
 import "../globals.css";
@@ -49,10 +49,11 @@ export default async function LangLayout({
 
   return (
     <html lang={lang}>
-      <DocumentHead>
-        <script dangerouslySetInnerHTML={{ __html: REMEMBER_EARLY_BEGIN }} />
-      </DocumentHead>
-      <body>{children}</body>
+      <DocumentHead />
+      <body>
+        <DraftGuard />
+        {children}
+      </body>
     </html>
   );
 }

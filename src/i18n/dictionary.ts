@@ -1,36 +1,22 @@
 export interface Dictionary {
   meta: { title: string; description: string; privacyTitle: string };
   languageLabel: string;
-  welcome: {
+  letter: {
     heading: string;
-    description: string;
-    begin: string;
-    note: string;
-    privacyLink: string;
-    supportLink: string;
-  };
-  writing: {
-    heading: string;
-    salutation: string;
-    recipientLabel: string;
-    recipientPlaceholder: string;
-    contentLabel: string;
-    contentPlaceholder: string;
-    back: string;
-    next: string;
+    label: string;
+    /** Written on the empty sheet as a short letter to the visitor. */
+    guide: string[];
+    release: string;
+    warning: string;
+    confirm: string;
+    keepWriting: string;
     /** `{n}` is replaced with the number of characters left. */
     remaining: string;
     full: string;
   };
-  discard: { heading: string; body: string; stay: string; confirm: string };
-  review: {
-    heading: string;
-    body: string;
-    release: string;
-    keepWriting: string;
-  };
   releasing: { status: string; skip: string };
-  closure: { messages: string[]; another: string; home: string };
+  closing: { messages: string[]; another: string };
+  links: { privacy: string; support: string };
   privacy: {
     heading: string;
     sections: { heading: string; body: string[] }[];

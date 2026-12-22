@@ -5,13 +5,14 @@
 A small, private web experience for writing a letter and letting it go. See README.md for structure and commands.
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
+- One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
 - Do not widen the scope without asking. Dissolve is the only release effect.
 
 ## Privacy, not negotiable
 
 - Letter text stays in the in-memory Zustand store. No `persist`, no `devtools`, no storage, cookies, URLs or logs.
 - No backend, accounts, analytics or AI.
-- Release and discard clear the text at once. Effects receive shapes, never text.
+- Release clears the text at once. Effects receive shapes, never text.
 - Never claim secure erasure or absolute privacy.
 
 ## Working here

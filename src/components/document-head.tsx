@@ -17,7 +17,7 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'none'",
 ].join("; ");
 
-export function DocumentHead({ children }: { children?: React.ReactNode }) {
+export function DocumentHead() {
   return (
     // This is the App Router document head, which the rule mistakes for a page.
     // eslint-disable-next-line @next/next/no-head-element
@@ -26,7 +26,6 @@ export function DocumentHead({ children }: { children?: React.ReactNode }) {
         httpEquiv="Content-Security-Policy"
         content={CONTENT_SECURITY_POLICY}
       />
-      {children}
     </head>
   );
 }

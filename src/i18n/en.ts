@@ -8,43 +8,27 @@ export const en: Dictionary = {
     privacyTitle: "Privacy — Unsent",
   },
   languageLabel: "Language",
-  welcome: {
+  letter: {
     heading: "Words we never said",
-    description: "A quiet place for the things left unsaid.",
-    begin: "Begin writing",
-    note: "No account. Letters aren't saved, so closing this page loses what you've written.",
-    privacyLink: "Privacy",
-    supportLink: "Need to talk to someone?",
-  },
-  writing: {
-    heading: "Write your letter",
-    salutation: "Dear",
-    recipientLabel: "Who is it for? (optional)",
-    recipientPlaceholder: "someone",
-    contentLabel: "Your letter",
-    contentPlaceholder: "Say it the way you'd really say it.",
-    back: "Back",
-    next: "Read it over",
-    remaining: "{n} characters left",
-    full: "This page is full. You can still edit it or read it over.",
-  },
-  discard: {
-    heading: "Leave this letter?",
-    body: "What you've written will be cleared. It can't be brought back.",
-    stay: "Keep writing",
-    confirm: "Clear and leave",
-  },
-  review: {
-    heading: "Let this one go?",
-    body: "Once you do, the letter is cleared from this page and can't be brought back.",
+    label: "Your letter",
+    guide: [
+      "Dear you,",
+      "Write what you never got to say. It can be to anyone.",
+      "When you're ready, press “Let it go” and the letter will crumble away.",
+      "We don't send it or save it. If you close this page, your words are gone too.",
+    ],
     release: "Let it go",
+    warning: "Once it's gone, it can't come back.",
+    confirm: "Yes, let it go",
     keepWriting: "Keep writing",
+    remaining: "{n} characters left",
+    full: "The page is full. You can still edit it or let it go.",
   },
   releasing: {
     status: "Letting it go",
     skip: "Skip",
   },
-  closure: {
+  closing: {
     messages: [
       "Some things can rest here.",
       "Not everything needs an answer.",
@@ -52,7 +36,10 @@ export const en: Dictionary = {
       "Whatever you feel right now is yours to feel.",
     ],
     another: "Write another letter",
-    home: "Return home",
+  },
+  links: {
+    privacy: "Privacy",
+    support: "Need to talk to someone?",
   },
   privacy: {
     heading: "What happens to your letter",
@@ -67,7 +54,7 @@ export const en: Dictionary = {
       {
         heading: "When it's gone",
         body: [
-          "Letting a letter go, choosing to clear it, refreshing or closing the page all remove it from Unsent. We have no copy to give back.",
+          "Letting a letter go, refreshing or closing the page all remove it from Unsent. We have no copy to give back.",
         ],
       },
       {
