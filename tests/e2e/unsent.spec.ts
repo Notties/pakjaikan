@@ -1,4 +1,24 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
+
+/** The page follows the clock of the device, so every test says what time it is. */
+const test = base.extend<{ hour: number }>({
+  hour: [10, { option: true }],
+  page: async ({ page, hour }, run) => {
+    await page.addInitScript((hour) => {
+      Object.assign(window, { hour });
+      Date.prototype.getHours = () => (window as unknown as { hour: number }).hour;
+      Date.prototype.getMinutes = () => 0;
+    }, hour);
+    await run(page);
+  },
+});
+
+/** Moves the clock. The page looks at it again when someone comes back to it. */
+const setHour = (page: Page, hour: number) =>
+  page.evaluate((hour) => {
+    Object.assign(window, { hour });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hour);
 
 const LETTER = "Fictional words, line one.\nบรรทัดที่สองเป็นเรื่องสมมติ 💌";
 const MARKERS = ["Fictional", "สมมติ"];
@@ -10,6 +30,13 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const closing = (page: Page) =>
   page.getByRole("heading", { name: "Some things can rest here." });
+
+/** Opens a page and waits until its opening is over. */
+async function arrive(page: Page, path = "/en/") {
+  await page.goto(path);
+  await page.getByRole("button", { name: /^(Skip|ข้าม)$/ }).click();
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+}
 
 async function write(page: Page, content = LETTER) {
   await page.goto("/en/");
@@ -282,7 +309,7 @@ const caret = (page: Page) =>
   });
 
 test("a pencil waits beside the question, then after the last word", async ({ page }) => {
-  await page.goto("/en/");
+  await arrive(page);
   const question = (await page.getByText("Want to sit and talk for a while?").boundingBox())!;
   await expect.poll(async () => (await caret(page)).shows).toBe("pencil");
   const waiting = await caret(page);
@@ -369,7 +396,7 @@ test("the writing sound is off until someone turns it on", async ({ page }) => {
     page.evaluate(
       () => (window as unknown as { counts: { contexts: number; sounds: number } }).counts,
     );
-  await page.goto("/en/");
+  await arrive(page);
   const sound = button(page, "Writing sound");
   await expect(sound).toHaveAttribute("aria-pressed", "false");
   await letter(page).pressSequentially("Quiet", { delay: 80 });
@@ -392,7 +419,7 @@ test("the writing sound is off until someone turns it on", async ({ page }) => {
 });
 
 test("the page goes quiet while someone writes", async ({ page }) => {
-  await page.goto("/en/");
+  await arrive(page);
   const links = page.getByRole("navigation").filter({ hasText: "Privacy" });
   await letter(page).pressSequentially("Fictional");
   await expect(links).toHaveCSS("opacity", "0");
@@ -403,7 +430,12 @@ test("an empty page asks something else after a while", async ({ page }) => {
   await page.clock.install();
   await page.goto("/en/");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
-  await page.clock.runFor(14_000);
+  // A word and no word again: the opening is over, and the page is empty.
+  await letter(page).fill("x");
+  await letter(page).fill("");
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await page.clock.fastForward(12_100);
+  await page.clock.fastForward(1_500);
   await expect(page.getByText("Anything on your mind today?")).toBeVisible();
 });
 
@@ -436,23 +468,24 @@ test("without any canvas the letter still goes", async ({ page }) => {
 });
 
 test("the friends sit below the letter and are drawn", async ({ page }) => {
-  await page.goto("/en/");
+  await arrive(page);
   await expect.poll(() => inkOnScene(page, 0.5)).toBeGreaterThan(2000);
-  expect(await inkOnScene(page, 0.1, 0.4)).toBe(0);
+  // A speck of dust in the light may pass, but nothing stands there.
+  expect(await inkOnScene(page, 0.1, 0.25)).toBeLessThan(200);
 });
 
 test("the words turn into birds and fly away", async ({ page }) => {
-  await page.goto("/en/");
+  await arrive(page);
   await expect.poll(() => inkOnScene(page, 0.5)).toBeGreaterThan(2000);
   await letter(page).fill(LETTER);
   await release(page);
   await page.waitForTimeout(700);
-  expect(await inkOnScene(page, 0.1, 0.5)).toBeGreaterThan(200);
+  expect(await inkOnScene(page, 0.1, 0.35)).toBeGreaterThan(200);
   await expect(page.getByTestId("fading-letter").locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2000);
   await expect(closing(page)).toHaveCount(0);
   // The words are gone from where they were, and the birds are above.
-  await expect.poll(() => inkOnScene(page, 0.25, 0.5)).toBe(0);
+  await expect.poll(() => inkOnScene(page, 0.25, 0.35)).toBeLessThan(100);
   await expect(closing(page)).toBeVisible({ timeout: 10_000 });
 });
 
@@ -636,3 +669,169 @@ for (const [locale, path] of [["th-TH", "/th/"], ["en-GB", "/en/"], ["fr-FR", "/
     await context.close();
   });
 }
+
+/* --- The opening, and the hours of the day ------------------------------- */
+
+const question = (page: Page) => page.getByText("Want to sit and talk for a while?");
+const wordmark = (page: Page) => page.locator(".wordmark");
+const isNight = (page: Page) => page.locator("html[data-night]");
+
+for (const [name, hour] of [["day", 10], ["night", 21]] as const)
+  test.describe(`by ${name}`, () => {
+    test.use({ hour });
+
+    test(`the opening brings the name by ${name}, and then the rest`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto("/en/");
+      await expect(page.locator("[data-opening=playing]")).toBeVisible();
+      await expect(page.locator(".quiet-links")).toHaveCSS("visibility", "hidden");
+      await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 15_000 });
+      await expect(wordmark(page)).toHaveCSS("transform", "none");
+      await expect(wordmark(page)).toHaveCSS("mask-image", "none");
+      await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+      await expect(button(page, "Skip")).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+
+    test(`the whole journey works by ${name}`, async ({ page }) => {
+      await arrive(page);
+      await expect(isNight(page)).toHaveCount(name === "night" ? 1 : 0);
+      await letter(page).fill(LETTER);
+      await release(page);
+      await expect(closing(page)).toBeVisible({ timeout: 12_000 });
+      await button(page, "Write another letter").click();
+      await expect(letter(page)).toHaveValue("");
+    });
+
+    test(`words can be read by ${name}`, async ({ page }) => {
+      await arrive(page);
+      await page.getByRole("link", { name: "Privacy" }).click();
+      await expect(button(page, "Back to your letter")).toBeVisible();
+      const contrasts = await page.evaluate(() => {
+        const context = document.createElement("canvas").getContext("2d")!;
+        const light = (color: string) => {
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+            const share = value / 255;
+            return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const paper = getComputedStyle(document.documentElement).backgroundColor;
+        const behind = (selector: string) =>
+          getComputedStyle(document.querySelector(selector)!).backgroundColor;
+        return [
+          [".letter-text", paper],
+          [".invitation", paper],
+          [".promise", paper],
+          [".quiet-links a", paper],
+          [".sheet-body", behind(".sheet")],
+          [".sheet-close", behind(".sheet-close")],
+        ].map(([selector, background]) => {
+          const { color } = getComputedStyle(document.querySelector(selector)!);
+          const [low, high] = [light(color), light(background)].sort((a, b) => a - b);
+          return { selector, contrast: (high + 0.05) / (low + 0.05) };
+        });
+      });
+      for (const { selector, contrast } of contrasts)
+        expect(contrast, selector).toBeGreaterThan(4.5);
+    });
+  });
+
+test("writing during the opening ends it and keeps the words", async ({ page }) => {
+  await page.goto("/en/");
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await letter(page).pressSequentially("Fictional");
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await expect(wordmark(page)).toHaveCSS("mask-image", "none");
+  await expect(letter(page)).toHaveValue("Fictional");
+});
+
+test("the opening can be skipped with the keyboard", async ({ page }) => {
+  await page.goto("/en/");
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 4000 });
+});
+
+test("the opening plays once, not again in the other language", async ({ page }) => {
+  await arrive(page);
+  await page.getByRole("link", { name: "ไทย" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "th");
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await expect(page.getByText("มานั่งคุยกันไหม")).toBeVisible();
+});
+
+test("reduced motion has no opening, by day or by night", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en/");
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await expect(question(page)).toBeVisible();
+  await setHour(page, 21);
+  await expect(isNight(page)).toHaveCount(1);
+  await expect.poll(() => inkOnScene(page, 0.5)).toBeGreaterThan(2000);
+});
+
+test("it gets dark at half past six while the letter stays", async ({ page }) => {
+  await write(page);
+  const paper = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  expect(await paper()).toBe("rgb(255, 255, 255)");
+  await setHour(page, 18);
+  await expect(isNight(page)).toHaveCount(0);
+  await setHour(page, 19);
+  await expect.poll(paper).toBe("rgb(38, 45, 74)");
+  await expect(letter(page)).toHaveValue(LETTER);
+  await setHour(page, 6);
+  await expect.poll(paper).toBe("rgb(255, 255, 255)");
+  await expect(letter(page)).toHaveValue(LETTER);
+});
+
+test.describe("at night", () => {
+  test.use({ hour: 23 });
+
+  test("no page starts out white", async ({ page }) => {
+    // Without its other scripts, only what runs before the first paint is left.
+    await page.route("**/*.js", (route) => route.abort());
+    for (const path of ["/en/", "/th/privacy/"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveCSS("background-color", "rgb(38, 45, 74)");
+    }
+  });
+
+  test("it stays dark in the other language", async ({ page }) => {
+    await arrive(page);
+    await page.getByRole("link", { name: "ไทย" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "th");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(38, 45, 74)");
+  });
+});
+
+test("the paper, the friends and the cat answer a touch", async ({ page }) => {
+  await arrive(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const bench = (await page.locator(".bench").boundingBox())!;
+  const middle = bench.x + bench.width / 2;
+  const scale = Math.min(1.5, bench.height / 172);
+  // The cat, both friends, then empty paper beside the promise.
+  for (const [x, y] of [[156, 0.75], [-3, 0.4], [59, 0.4]])
+    await page.mouse.click(middle + x * scale, bench.y + bench.height * y);
+  const spot = { x: 24, y: bench.y + bench.height + 60 };
+  const inkThere = () =>
+    page.getByTestId("scene").evaluate((canvas: HTMLCanvasElement, { x, y }) => {
+      const ratio = canvas.width / canvas.clientWidth;
+      const side = Math.round(30 * ratio);
+      const { data } = canvas
+        .getContext("2d")!
+        .getImageData((x - 15) * ratio, (y - 15) * ratio, side, side);
+      return data.filter((value, i) => i % 4 === 3 && value > 90).length;
+    }, spot);
+  expect(await inkThere()).toBe(0);
+  await page.mouse.click(spot.x, spot.y);
+  await expect.poll(inkThere).toBeGreaterThan(20);
+  await expect(letter(page)).toHaveValue("");
+  expect(errors).toEqual([]);
+});

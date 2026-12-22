@@ -59,6 +59,14 @@ function stayAtEnd(field: HTMLTextAreaElement) {
   step();
 }
 
+/** The words are centred, so they end as far from the bottom as they start. */
+function tellScene(field: HTMLTextAreaElement, lead: number) {
+  const box = field.parentElement;
+  getScene()?.setWords(
+    field.value && box ? box.offsetTop + box.offsetHeight - lead : null,
+  );
+}
+
 /**
  * Keeps a short letter in the middle of its space. One that outgrows it is
  * written a little smaller, and scrolls.
@@ -66,11 +74,15 @@ function stayAtEnd(field: HTMLTextAreaElement) {
 function settle(field: HTMLTextAreaElement) {
   const wasLong = field.hasAttribute("data-long");
   // Too long at the smaller size is too long at the usual one: no need to measure.
-  if (wasLong && field.scrollHeight > field.clientHeight + 2)
+  if (wasLong && field.scrollHeight > field.clientHeight + 2) {
+    tellScene(field, 0);
     return softenEdges(field);
+  }
   const space = field.clientHeight - writingHeight(field);
   field.toggleAttribute("data-long", space < 0);
-  field.style.setProperty("--lead", `${Math.max(0, Math.floor(space / 2))}px`);
+  const lead = Math.max(0, Math.floor(space / 2));
+  field.style.setProperty("--lead", `${lead}px`);
+  tellScene(field, lead);
   if (space < 0 && !wasLong) stayAtEnd(field);
   softenEdges(field);
 }
@@ -78,10 +90,12 @@ function settle(field: HTMLTextAreaElement) {
 interface Props {
   text: Dictionary["letter"];
   links: ReactNode;
+  /** The opening is over, so the empty page may ask something else. */
+  ready: boolean;
   onWrite: () => void;
 }
 
-export function Letter({ text, links, onWrite }: Props) {
+export function Letter({ text, links, ready, onWrite }: Props) {
   const content = useUnsent((state) => state.content);
   const { setContent, release } = useUnsent.getState();
   const [asking, setAsking] = useState(false);
@@ -130,6 +144,7 @@ export function Letter({ text, links, onWrite }: Props) {
       pencil?.stop();
       writing.current = null;
       getScene()?.hold(0);
+      getScene()?.setWords(null);
     };
   }, []);
 
@@ -189,6 +204,9 @@ export function Letter({ text, links, onWrite }: Props) {
           placeholder=" "
           aria-describedby={showCount ? countId : guideId}
           onFocus={() => setAsking(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") getScene()?.flick();
+          }}
           onScroll={(event) => softenEdges(event.currentTarget)}
           onChange={(event) => {
             const { value } = event.target;
@@ -213,7 +231,7 @@ export function Letter({ text, links, onWrite }: Props) {
         <Invitation
           id={guideId}
           mark={mark}
-          waiting={content === ""}
+          waiting={ready && content === ""}
           invitations={text.invitations}
         />
       </div>

@@ -53,15 +53,46 @@
 }
 
 @theme {
-  /* The browser bar has the same colour, in both layouts. */
+  /* The browser bar has the same colours. See `sky.ts` and both layouts. */
   --color-paper: #ffffff;
+  --color-raised: #ffffff;
   --color-pressed: #f3f3f5;
   --color-ink: #34333a;
   --color-soft-ink: #5b5a61;
+  --color-question: #605f67;
   --color-caret: #5f8a72;
+  --color-scribble: #c6d8c2;
+  --color-scribble-deep: #a6c2a5;
 
   --font-main: "Anuphan", system-ui, sans-serif;
   --font-hand: "Mali", "Anuphan", system-ui, sans-serif;
+}
+
+/* Registered as colours, so that dusk can fall slowly instead of all at once. */
+@property --color-paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --color-raised {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --color-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #34333a;
+}
+@property --color-soft-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #5b5a61;
+}
+@property --color-question {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #605f67;
 }
 
 @layer base {
@@ -74,6 +105,25 @@
     font-family: var(--font-main);
     line-height: 1.65;
     -webkit-text-size-adjust: 100%;
+    transition:
+      --color-paper 1.3s,
+      --color-raised 1.3s,
+      --color-ink 1.3s,
+      --color-soft-ink 1.3s,
+      --color-question 1.3s;
+  }
+  /* From dusk to dawn, by the clock of the device. `sky.ts` sets it. */
+  html[data-night] {
+    --color-paper: #262d4a;
+    --color-raised: #2f3757;
+    --color-pressed: #434d72;
+    --color-ink: #f0eef6;
+    --color-soft-ink: #d6d9e6;
+    --color-question: #dcdeea;
+    --color-caret: #a9cdb4;
+    --color-scribble: #46607a;
+    --color-scribble-deep: #5c7a8e;
+    color-scheme: only dark;
   }
 
   :focus-visible {
@@ -155,7 +205,8 @@
     min-height: 0;
   }
 
-  .scene {
+  .scene,
+  .sky {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -164,9 +215,66 @@
     pointer-events: none;
     animation: fade-in 1.2s ease-out backwards;
   }
+  /* Drawn small and stretched. A little larger than the page, to hide its edge. */
+  .sky canvas {
+    position: absolute;
+    inset: -1rem;
+    width: calc(100% + 2rem);
+    height: calc(100% + 2rem);
+    opacity: 0;
+    will-change: opacity;
+  }
   .bench {
     grid-row: 2;
     height: clamp(108px, 17dvh, 180px);
+  }
+
+  /* --- The opening ------------------------------------------------------- */
+
+  /*
+   * The letter can be written from the start. Only what stands around it waits.
+   * These are animations, so that everything shows by itself if the script never
+   * arrives, and at once with reduced motion.
+   */
+  @media (scripting: enabled) {
+    .page[data-opening="waiting"] .wordmark,
+    .page:is([data-opening="waiting"], [data-opening="playing"])
+      :is(.invitation p, .promise) {
+      animation: unseen 15s;
+    }
+    .page:is([data-opening="waiting"], [data-opening="playing"])
+      :is(.sound, .quiet-links) {
+      animation: unseen 15s;
+      animation-name: unseen, unreachable;
+    }
+  }
+  .page[data-opening="playing"] .wordmark {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .page[data-opening="arriving"] :is(.sound, .quiet-links, .promise) {
+    animation: fade-in 1.3s backwards;
+  }
+  .page[data-opening="arriving"] .invitation p {
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(var(--written) * 1.22 - 22%),
+      transparent calc(var(--written) * 1.22)
+    );
+    animation: write-out 1.3s linear both;
+  }
+  /* The small pencil comes once the question has been written. */
+  .page[data-opening] .writing .writing-pencil {
+    opacity: 0;
+  }
+  .skip-opening {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.75rem, calc(50% - 30rem));
+    z-index: 2;
+    animation: fade-in 1s 0.6s backwards;
   }
 
   /* While someone writes, the rest of the page steps back. */
@@ -237,7 +345,7 @@
     inset: 0;
     display: grid;
     place-content: center;
-    color: #605f67;
+    color: var(--color-question);
     text-wrap: balance;
     pointer-events: none;
   }
@@ -525,7 +633,7 @@
     margin: 0 auto;
     overflow: hidden;
     border-radius: 1.875rem 1.875rem 0 0;
-    background: var(--color-paper);
+    background: var(--color-raised);
     box-shadow: 0 -14px 60px rgb(80 68 58 / 0.18);
     color: var(--color-ink);
     translate: 0 var(--pull, 0px);
@@ -544,6 +652,9 @@
   .sheet::backdrop {
     background: rgb(255 255 255 / 0.4);
     animation: fade-in 950ms;
+  }
+  html[data-night] .sheet::backdrop {
+    background: rgb(20 25 48 / 0.5);
   }
   .sheet[data-leaving]::backdrop {
     animation: fade-out 800ms forwards;
@@ -675,6 +786,32 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+/* How much of the question has been written. */
+@property --written {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@keyframes write-out {
+  from {
+    --written: 0%;
+  }
+  to {
+    --written: 100%;
+  }
+}
+@keyframes unseen {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes unreachable {
+  from,
+  to {
+    visibility: hidden;
   }
 }
 @keyframes fade-out {

@@ -3,8 +3,9 @@
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 It was called Unsent at first, and the folder and the code still say so.
 
-It is one white page with two friends and a cat on a bench, drawn in pencil. An empty letter is open when you
-arrive, with a small pencil waiting beside it that writes along with you. The friends lean closer while you write. Hold
+It is one page with two friends and a cat on a bench, drawn in pencil. By day it is white paper with a tree and soft
+sun. At night, by the clock of the device, it is dark blue, a street lamp stands where the tree was, and the cat is
+asleep. An empty letter is open when you arrive, with a small pencil waiting beside it that writes along with you. The friends lean closer while you write. Hold
 the button to colour it in, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
 first.
 
@@ -42,10 +43,26 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 
 ### The scene
 
-`effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` the
-two people and the cat, `leaves` the leaf that falls now and then, and `birds` the release. `scene` runs the clock: about 20 drawings a
-second at rest, more only while something moves. The layout decides where the bench goes, and leaves it out when a
-phone's keyboard needs the room. With reduced motion the scene is drawn once and stays still.
+`effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` and
+`cat` who is there, `garden` the tree, the lamp and the flowers, `leaves` the leaf that falls now and then, and `birds`
+the release. `scene` runs the clock: 20 to 30 drawings a second at rest, more only while something moves. The layout
+decides where the bench goes, and leaves it out when a phone's keyboard needs the room. The tree fades when words reach
+it. With reduced motion the scene is drawn once and stays still.
+
+Touch the cat, a friend or the empty paper and something small happens. `visitors` and `doodles` draw it.
+
+### Day and night
+
+`effects/sky` looks at the clock of the device, never at where someone is. The lamp is lit from 18:30 to 05:30. A
+script in the head sets `data-night` before the first paint, `night-watch` keeps it right, and `globals.css` has the
+colours. By day the sun moves from left to right: `daylight` is its glow, on two tiny canvases that the browser
+stretches, and `shadow` lays the outline of everything on the ground. `night` has the lamplight and the stars.
+
+### The opening
+
+`effects/scene/opening` starts close to the cat, steps back, and lets birds become the name. `use-opening` plays it
+once each time the site is loaded, because nothing is remembered. The letter can be written all along: the first word
+ends the opening, and a press anywhere hurries it. It does not play with reduced motion, or without room for the bench.
 
 ### The pencil
 

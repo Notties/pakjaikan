@@ -15,7 +15,7 @@ export const viewport: Viewport = { themeColor: "#FFFFFF" };
 
 export default function EntryLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <DocumentHead />
       <body>{children}</body>
     </html>

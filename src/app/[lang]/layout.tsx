@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { DocumentHead } from "@/components/document-head";
+import { NightWatch } from "@/components/night-watch";
 import { DraftGuard } from "@/features/unsent/components/draft-guard";
 import { getDictionary, isLang, LANGS } from "@/i18n";
 import { SITE_URL } from "@/lib/site";
@@ -48,10 +49,11 @@ export default async function LangLayout({
   if (!isLang(lang)) notFound();
 
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <DocumentHead />
       <body>
         <DraftGuard />
+        <NightWatch />
         {children}
       </body>
     </html>

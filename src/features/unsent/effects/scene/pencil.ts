@@ -1,4 +1,5 @@
-import { clamp } from "../math";
+import { clamp, mix } from "../math";
+import type { Light } from "../sky";
 
 export type Point = readonly [x: number, y: number];
 
@@ -6,8 +7,11 @@ export const TURN = Math.PI * 2;
 export const GRAPHITE = "#3a393f";
 
 /** The pencil line around a colour is a deeper shade of it, so nothing is hard black. */
-export const deeper = (color: string) =>
-  `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.7 + 12)).join(" ")})`;
+export const deeper = (color: string, night = false) =>
+  `rgb(${[1, 3, 5]
+    .map((i) => parseInt(color.slice(i, i + 2), 16) * (night ? 0.42 : 0.7) + (night ? 6 : 12))
+    .map(Math.round)
+    .join(" ")})`;
 
 /** The same number for the same seed, so a drawing does not jump about. */
 export const steady = (seed: number) => {
@@ -47,14 +51,23 @@ function paper() {
   return (tooth = canvas);
 }
 
-/** Lets a little paper show through everything drawn so far. */
-export function showPaper(ctx: CanvasRenderingContext2D, amount: number) {
+/**
+ * Lets a little paper show through everything drawn so far. `view` keeps the
+ * tooth of the paper on the drawing while the page moves in close.
+ */
+export function showPaper(
+  ctx: CanvasRenderingContext2D,
+  amount: number,
+  view = { x: 0, y: 0, zoom: 1 },
+) {
+  const { width, height } = ctx.canvas;
+  const { x, y, zoom } = view;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(zoom, 0, 0, zoom, x, y);
   ctx.globalCompositeOperation = "destination-out";
   ctx.globalAlpha = amount;
   ctx.fillStyle = ctx.createPattern(paper(), "repeat")!;
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.fillRect(-x / zoom, -y / zoom, width / zoom, height / zoom);
   ctx.restore();
 }
 
@@ -93,53 +106,115 @@ export const ellipse = (x: number, y: number, rx: number, ry: number) =>
     y + Math.sin((i / 10) * TURN) * ry * 1.06,
   ]);
 
-/** Pencil lines and flat colour. Each `redraw` shifts the lines very slightly. */
-export function createPencil(ctx: CanvasRenderingContext2D) {
+export interface Style {
+  night: boolean;
+  /** Warms one side of a shape and shades the other. */
+  light: Light | null;
+  /** Only the outline of things, filled in. For their shadows. */
+  plain?: boolean;
+}
+
+/** The side towards the light gets a little warmth, the far side a little shade. */
+function shadeShape(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Point[],
+  { side, height }: Light,
+) {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  const halfWide = (Math.max(...xs) - left) / 2;
+  const halfTall = (Math.max(...ys) - top) / 2;
+  if (Math.min(halfWide, halfTall) < 4.5) return;
+  const x = left + halfWide;
+  const y = top + halfTall;
+  const toX = side * halfWide;
+  const toY = -mix(0.34, 0.95, height) * halfTall;
+  const shade = ctx.createLinearGradient(x + toX, y + toY, x - toX, y - toY);
+  shade.addColorStop(0, "rgb(255 240 206 / 0.34)");
+  shade.addColorStop(0.42, "rgb(255 240 206 / 0)");
+  shade.addColorStop(0.5, "rgb(104 110 128 / 0)");
+  shade.addColorStop(1, "rgb(104 110 128 / 0.17)");
+  ctx.fillStyle = shade;
+  ctx.fill();
+}
+
+/**
+ * Pencil lines and flat colour, in the style of the hour. Each `redraw` shifts
+ * the lines very slightly.
+ */
+export function createPencil(
+  ctx: CanvasRenderingContext2D,
+  style: Style = { night: false, light: null },
+) {
   let version = 0;
   let seed = 0;
-  const shaky = ([x, y]: Point): Point => [
-    x + (steady(++seed + version * 37) - 0.5) * 0.42,
-    y + (steady(++seed + version * 53) - 0.5) * 0.42,
+  const shaky = (rough: number) => ([x, y]: Point): Point => [
+    x + (steady(++seed + version * 37) - 0.5) * 0.42 * rough,
+    y + (steady(++seed + version * 53) - 0.5) * 0.42 * rough,
   ];
 
   return {
-    redraw(next: number) {
+    ctx,
+    style,
+    edge: (color: string) => deeper(color, style.night),
+    /** `from` keeps two drawings on one sheet from shaking alike. */
+    redraw(next: number, from = 0) {
       version = next;
-      seed = 0;
+      seed = from;
     },
-    line(points: readonly Point[], width: number, color: string, closed = false) {
+    line(
+      points: readonly Point[],
+      width: number,
+      color: string,
+      { closed = false, rough = 1 } = {},
+    ) {
       ctx.strokeStyle = color;
       ctx.lineCap = ctx.lineJoin = "round";
-      ctx.lineWidth = width * 0.7;
+      ctx.lineWidth = width * (style.night ? 0.82 : 0.7);
       ctx.globalAlpha = 0.95;
-      trace(ctx, points.map(shaky), closed);
+      trace(ctx, points.map(shaky(rough)), closed);
       ctx.stroke();
       ctx.globalAlpha = 1;
     },
     /** A filled shape with a pencil line around it. */
-    shape(points: readonly Point[], color: string, width = 1.8) {
+    shape(points: readonly Point[], color: string, width = 1.8, rough = 1) {
       trace(ctx, points, true);
       ctx.fillStyle = "#fff";
       ctx.fill();
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = color;
-      ctx.fill();
-      this.line(points, width, deeper(color), true);
+      if (!style.plain) {
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (style.light) shadeShape(ctx, points, style.light);
+      }
+      this.line(points, width, this.edge(color), { closed: true, rough });
     },
     /** A thick rounded stroke with an outline, for a tail. */
-    limb(points: readonly Point[], color: string, width: number, outline: number) {
+    limb(points: readonly Point[], color: string, width: number, outline = 2.5) {
       ctx.lineCap = ctx.lineJoin = "round";
       trace(ctx, points);
-      for (const [style, thickness, alpha] of [
-        [deeper(color), width + outline, 1],
+      for (const [stroke, thickness, alpha] of [
+        [this.edge(color), width + outline, 1],
         ["#fff", width, 1],
-        [color, width, 0.88],
+        [color, width, 0.9],
       ] as const) {
-        ctx.strokeStyle = style;
+        ctx.strokeStyle = stroke;
         ctx.lineWidth = thickness;
         ctx.globalAlpha = alpha;
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
+    },
+    /** A flat round spot, for an eye or a cheek. */
+    dot(x: number, y: number, rx: number, ry: number, color: string, alpha = 1) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, TURN);
+      ctx.fill();
       ctx.globalAlpha = 1;
     },
     /** Draws something leaning by `angle` around a point. */

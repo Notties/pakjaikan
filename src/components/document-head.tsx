@@ -1,3 +1,6 @@
+import { InlineScript } from "@/components/inline-script";
+import { NIGHT_BEFORE_PAINT } from "@/features/unsent/effects/sky";
+
 const isDev = process.env.NODE_ENV === "development";
 
 /**
@@ -26,6 +29,7 @@ export function DocumentHead() {
         httpEquiv="Content-Security-Policy"
         content={CONTENT_SECURITY_POLICY}
       />
+      <InlineScript code={NIGHT_BEFORE_PAINT} />
     </head>
   );
 }

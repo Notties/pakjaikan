@@ -2,6 +2,8 @@ import { locate } from "./letter-picture";
 import { clamp } from "./math";
 import { prefersReducedMotion } from "./motion";
 import { createPencil, GRAPHITE, newSheet, showPaper } from "./scene/pencil";
+import { getScene } from "./scene/scene";
+import { useSky } from "./sky";
 
 /** Milliseconds it takes to write one letter. */
 const DRAW = 260;
@@ -30,9 +32,9 @@ interface Fresh {
   covers: HTMLElement[];
 }
 
-function drawPencil() {
+function drawPencil(night: boolean) {
   const { canvas, ctx } = newSheet(SHEET, SHEET, 2);
-  const pencil = createPencil(ctx);
+  const pencil = createPencil(ctx, { night, light: null });
   const box = (left: number, right: number, color: string) =>
     pencil.shape(
       [[left, -5], [left, -5], [right, -5], [right, -5], [right, 5], [right, 5], [left, 5], [left, 5]],
@@ -76,7 +78,7 @@ export function startWritingPencil(
   if (prefersReducedMotion()) return null;
   let drawing: HTMLCanvasElement;
   try {
-    drawing = drawPencil();
+    drawing = drawPencil(useSky.getState().night);
   } catch {
     return null;
   }
@@ -96,6 +98,15 @@ export function startWritingPencil(
   let changedAt = -Infinity;
   let fresh: Fresh[] = [];
   let nod: Animation | null = null;
+
+  /** Its lines are darker at night, so they stay clear on dark paper. */
+  const forgetSky = useSky.subscribe(({ night }) => {
+    setNodding(false);
+    const next = drawPencil(night);
+    drawing.replaceWith(next);
+    drawing = next;
+    follow();
+  });
 
   /** Where the caret stands, and how the field was when that was measured. */
   let caret: { x: number; y: number; size: number } | null = null;
@@ -229,6 +240,7 @@ export function startWritingPencil(
       const pace = shows === "pencil" ? 1 - Math.exp(-dt * (box ? 24 : 13)) : 1;
       point.x += (x - point.x) * pace;
       point.y += (y - point.y) * pace;
+      if (box) getScene()?.write(point.x);
       pencil.style.transform = `translate(${point.x}px, ${point.y}px)`;
     }
     if (caret && next === "line") {
@@ -300,6 +312,7 @@ export function startWritingPencil(
     follow,
     stop() {
       cancelAnimationFrame(request);
+      forgetSky();
       sizes.disconnect();
       document.removeEventListener("selectionchange", onSelect);
       field.removeEventListener("focus", follow);

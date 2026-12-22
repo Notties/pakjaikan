@@ -7,7 +7,9 @@ It was called Unsent before; people see the new name, and the folder and the cod
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
 - One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
-- The look is white paper with a small pencil drawing in pale green and blue: two friends and a cat, seen from behind. No branch, no scenery. Everything sits on one middle line and stays very sparse; the owner asked for this twice. Tinted backgrounds were tried and turned down.
+- The look is white paper with a small pencil drawing in pale green and blue: two friends and a cat, seen from behind, with one tree, a few flowers and soft light beside them. The owner chose these; add nothing else. Everything sits on one middle line and stays very sparse. Tinted backgrounds by day were tried and turned down.
+- Light is soft and pale, with no edges and no drawn sun. It follows the clock of the device. From 18:30 to 05:30 the page is dark blue, a street lamp replaces the tree and the cat sleeps. Lines stay dark and clear at night.
+- An opening plays once per load: a cat up close, then birds that become the name. Writing ends it at once.
 - Mali is the handwriting, for the letter and what can be pressed. Anuphan is for small print. Small text keeps 4.5:1 contrast.
 - Motion is slow and never pops up. It stops with reduced motion and never delays writing.
 - A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.

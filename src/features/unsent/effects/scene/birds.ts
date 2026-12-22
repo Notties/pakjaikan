@@ -4,6 +4,8 @@ import { GRAPHITE } from "./pencil";
 
 /** Seconds until the last bird has gone. */
 export const LIFE = 6.6;
+/** The colour of the words at night. */
+const CHALK = "#ece9f4";
 const START = 0.15;
 const SOLID = 120;
 /** About how many CSS pixels of ink one letter leaves. */
@@ -90,7 +92,7 @@ function drawWords(
 }
 
 /** Two strokes for the wings. `up` is where they beat, and the tips follow. */
-function drawBird(
+export function drawBird(
   ctx: CanvasRenderingContext2D,
   size: number,
   open: number,
@@ -112,7 +114,7 @@ function drawBird(
  * The words come loose from one side to the other. Strokes of them open into
  * small birds that leave together.
  */
-export function flyAway(picture: LetterPicture) {
+export function flyAway(picture: LetterPicture, night: boolean) {
   const { dust, birds } = sample(picture);
   let left = Infinity;
   let right = -Infinity;
@@ -133,7 +135,7 @@ export function flyAway(picture: LetterPicture) {
     // Nothing is left to show, so the picture of the words goes too.
     else picture.canvas.width = 0;
 
-    ctx.fillStyle = "#4a4951";
+    ctx.fillStyle = night ? CHALK : "#4a4951";
     for (const { x, y, a, b, c } of dust) {
       const age = passed(time, x, 45 + a * 30) / (1.1 + b * 0.7);
       if (age <= 0 || age >= 1) continue;
@@ -143,7 +145,7 @@ export function flyAway(picture: LetterPicture) {
       ctx.fillRect(x + gone * (10 + c * 26), y - gone * (12 + b * 34), size, size);
     }
 
-    ctx.strokeStyle = GRAPHITE;
+    ctx.strokeStyle = night ? CHALK : GRAPHITE;
     ctx.lineCap = ctx.lineJoin = "round";
     for (const { x, y, a, b, c } of birds) {
       const since = passed(time, x, 40) - a * 0.45;

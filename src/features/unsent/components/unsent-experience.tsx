@@ -5,6 +5,7 @@ import { PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
+import { getScene } from "../effects/scene/scene";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
 import { Letter } from "./letter";
@@ -13,6 +14,7 @@ import { ReleaseScreen } from "./release-screen";
 import { SceneCanvas } from "./scene-canvas";
 import { Sheet } from "./sheet";
 import { SoundButton } from "./sound-button";
+import { useOpening } from "./use-opening";
 
 /** Milliseconds after the last key before the rest of the page comes back. */
 const QUIET = 2000;
@@ -29,6 +31,8 @@ export function UnsentExperience({ lang, dict }: Props) {
   const [quiet, setQuiet] = useState(false);
   const [readsPrivacy, setReadsPrivacy] = useState(false);
   const main = useRef<HTMLElement>(null);
+  const name = useRef<HTMLSpanElement>(null);
+  const opening = useOpening(name);
   const shownStage = useRef(stage);
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -56,15 +60,33 @@ export function UnsentExperience({ lang, dict }: Props) {
 
   return (
     <>
-      <div className="page" data-quiet={quiet || undefined}>
-        <SiteHeader name={dict.name}>
+      <div
+        className="page"
+        data-quiet={quiet || undefined}
+        data-opening={opening === "over" ? undefined : opening}
+      >
+        <SiteHeader name={dict.name} nameRef={name}>
+          {opening === "playing" && (
+            <button
+              type="button"
+              className="button-small skip-opening"
+              onClick={() => getScene()?.hurry()}
+            >
+              {dict.releasing.skip}
+            </button>
+          )}
           <SoundButton label={dict.sound} />
         </SiteHeader>
         <main ref={main} className="page-main">
           <h1 className="sr-only">{dict.letter.heading}</h1>
           <SceneCanvas />
           {stage === "writing" && (
-            <Letter text={dict.letter} links={links} onWrite={hush} />
+            <Letter
+              text={dict.letter}
+              links={links}
+              ready={opening === "over"}
+              onWrite={hush}
+            />
           )}
           {stage === "releasing" && (
             <ReleaseScreen text={dict.releasing} onDone={finishRelease} />

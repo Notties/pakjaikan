@@ -1,4 +1,4 @@
-import { between, smooth } from "../math";
+import { between, clamp, smooth } from "../math";
 import { newSheet, showPaper } from "./pencil";
 
 const SIZE = 24;
@@ -57,21 +57,22 @@ export function putLeaf(
   ctx.restore();
 }
 
-/** One leaf that comes down past the page by itself and rests a while. */
-export function dropLeaf(leaves: Leaves, width: number) {
+/** One leaf that comes down from the tree by itself and rests a while. */
+export function dropLeaf(leaves: Leaves, start: { x: number; y: number }) {
   const leaf = leaves[Math.floor(Math.random() * leaves.length)];
   const own = between(0, 6);
   const scale = between(0.7, 1.1);
   const deeper = between(4, 14);
-  let x = between(width * 0.2, width * 0.85);
-  let y = -14;
+  let { x, y } = start;
+  let age = 0;
   let rest = 0;
 
   /** Returns false once the leaf has faded. */
   return (ctx: CanvasRenderingContext2D, time: number, dt: number, ground: number) => {
+    age += dt;
     const falls = y < ground + deeper;
     if (falls) {
-      y += dt * (20 + Math.sin(time * 1.7 + own) * 9);
+      y += dt * (14 + Math.sin(time * 1.7 + own) * 6);
       x += dt * (Math.sin(time * 1.1 + own) * 24 - 7);
     } else {
       rest += dt / 5;
@@ -81,7 +82,7 @@ export function dropLeaf(leaves: Leaves, width: number) {
       x,
       y,
       scale,
-      alpha: 0.6 * (1 - smooth(rest)),
+      alpha: 0.6 * (1 - smooth(rest)) * clamp(age * 1.5),
       angle: Math.sin(time * 1.7 + own) * (falls ? 0.9 : 0) + own,
       tilt: falls ? 0.55 + 0.45 * Math.abs(Math.cos(time * 1.2 + own)) : 0.6,
     });

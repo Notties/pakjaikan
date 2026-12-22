@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Page not found — Sit a While" };
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <DocumentHead />
       <body>
         <main className="door">
