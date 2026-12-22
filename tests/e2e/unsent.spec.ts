@@ -725,7 +725,7 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
         return [
           [".letter-text", paper],
           [".invitation", paper],
-          [".promise", paper],
+          [".aside", paper],
           [".quiet-links a", paper],
           [".sheet-body", behind(".sheet")],
           [".sheet-close", behind(".sheet-close")],
@@ -816,7 +816,7 @@ test("the paper, the friends and the cat answer a touch", async ({ page }) => {
   const bench = (await page.locator(".bench").boundingBox())!;
   const middle = bench.x + bench.width / 2;
   const scale = Math.min(1.5, bench.height / 172);
-  // The cat, both friends, then empty paper beside the promise.
+  // The cat, both friends, then empty paper beside the words.
   for (const [x, y] of [[156, 0.75], [-3, 0.4], [59, 0.4]])
     await page.mouse.click(middle + x * scale, bench.y + bench.height * y);
   const spot = { x: 24, y: bench.y + bench.height + 60 };
@@ -834,6 +834,32 @@ test("the paper, the friends and the cat answer a touch", async ({ page }) => {
   await expect.poll(inkThere).toBeGreaterThan(20);
   await expect(letter(page)).toHaveValue("");
   expect(errors).toEqual([]);
+});
+
+for (const [luck, words] of [
+  [0, "ไม่ต้องเรียบเรียงก็ได้ พูดมาแบบนั้นแหละ"],
+  [0.3, "ฝากไว้กับลมตรงนี้ก็ได้"],
+  [0.6, "ไม่ต้องสวย ไม่ต้องครบ"],
+  [0.99, "เรื่องเล็กเรื่องใหญ่ก็เล่าได้"],
+] as const)
+  test(`a visit can start with "${words}"`, async ({ page }) => {
+    await page.addInitScript((luck) => {
+      Math.random = () => luck;
+    }, luck);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/th");
+    await expect(page.locator(".aside")).toHaveText(words);
+    await expect(page.locator(".aside")).toHaveCSS("opacity", "1");
+  });
+
+test("the next letter has other words under the drawing", async ({ page }) => {
+  await arrive(page);
+  const first = await page.locator(".aside").textContent();
+  await letter(page).fill(LETTER);
+  await release(page);
+  await button(page, "Write another letter").click({ timeout: 15_000 });
+  await expect(page.locator(".aside")).toBeVisible();
+  await expect(page.locator(".aside")).not.toHaveText(first!);
 });
 
 /* --- What search engines and shared links see ---------------------------- */

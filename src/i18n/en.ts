@@ -29,7 +29,12 @@ export const en: Dictionary = {
     holding: "Keep holding",
     confirm: "Press again to let go",
     warning: "Once it's gone, it can't come back.",
-    kept: "Not sent, not saved, gone when you close it.",
+    asides: [
+      "No need to find the right words. Just say it.",
+      "You can leave it here with the wind.",
+      "It doesn't have to be pretty, or finished.",
+      "Big or small, it can go here.",
+    ],
     keepWriting: "Keep writing",
     remaining: "{n} characters left",
     full: "The page is full. You can still edit it or let it go.",

@@ -22,8 +22,8 @@ export interface Dictionary {
     /** On the same button after a tap or a key, which asks first. */
     confirm: string;
     warning: string;
-    /** Stands where the button will be, until there is something to let go. */
-    kept: string;
+    /** One of these stands where the button will be, until there is something to let go. */
+    asides: string[];
     keepWriting: string;
     /** `{n}` is replaced with the number of characters left. */
     remaining: string;

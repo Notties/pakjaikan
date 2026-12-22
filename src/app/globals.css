@@ -239,7 +239,7 @@
   @media (scripting: enabled) {
     .page[data-opening="waiting"] .wordmark,
     .page:is([data-opening="waiting"], [data-opening="playing"])
-      :is(.invitation p, .promise) {
+      :is(.invitation p, .aside) {
       animation: unseen 15s;
     }
     .page:is([data-opening="waiting"], [data-opening="playing"])
@@ -254,7 +254,7 @@
     pointer-events: none;
     will-change: transform;
   }
-  .page[data-opening="arriving"] :is(.sound, .quiet-links, .promise) {
+  .page[data-opening="arriving"] :is(.sound, .quiet-links, .aside) {
     animation: fade-in 1.3s backwards;
   }
   .page[data-opening="arriving"] .invitation p {
@@ -462,12 +462,17 @@
   :is(.spot, .under) > * {
     grid-area: 1 / 1;
   }
-  .promise {
+  .aside {
     font-size: 0.90625rem;
     pointer-events: none;
     transition: opacity 800ms;
   }
-  .spot:has(.let-go:enabled) .promise {
+  @media (scripting: enabled) {
+    .aside:not([data-picked]) {
+      opacity: 0;
+    }
+  }
+  .spot:has(.let-go:enabled) .aside {
     opacity: 0;
     transition-duration: 300ms;
   }

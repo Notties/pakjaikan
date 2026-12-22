@@ -22,6 +22,7 @@ import {
   MAX_LETTER_LENGTH,
   useUnsent,
 } from "../model/unsent.store";
+import { Aside } from "./aside";
 import { Invitation } from "./invitation";
 import { LetGoButton } from "./let-go-button";
 
@@ -239,9 +240,8 @@ export function Letter({ text, links, ready, onWrite }: Props) {
       <div ref={writingHost} className="writing" aria-hidden="true" data-testid="writing" />
 
       <div className="foot">
-        {/* The promise stands where the button will be. */}
         <div className="spot">
-          <p className="promise">{text.kept}</p>
+          <Aside lines={text.asides} />
           <LetGoButton
             text={text}
             disabled={!canRelease(content)}
