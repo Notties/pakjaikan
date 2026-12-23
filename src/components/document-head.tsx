@@ -1,4 +1,7 @@
+import { preload } from "react-dom";
 import { InlineScript } from "@/components/inline-script";
+import type { Lang } from "@/i18n";
+import { FIRST_FONTS } from "@/lib/fonts";
 import { NIGHT_BEFORE_PAINT } from "@/features/unsent/effects/sky";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -20,7 +23,10 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'none'",
 ].join("; ");
 
-export function DocumentHead() {
+export function DocumentHead({ lang }: { lang?: Lang }) {
+  for (const href of lang ? FIRST_FONTS[lang] : [])
+    preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+
   return (
     // This is the App Router document head, which the rule mistakes for a page.
     // eslint-disable-next-line @next/next/no-head-element

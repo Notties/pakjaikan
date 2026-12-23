@@ -103,20 +103,23 @@ function drawFlowers(
   }
 }
 
+const GLOW = 10;
+
 /** By night, every other petal is a small light. */
-function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  const light = ctx.createRadialGradient(x, y, 0, x, y, size);
+function drawGlow() {
+  const { canvas, ctx } = newSheet(GLOW * 2, GLOW * 2, 4);
+  const light = ctx.createRadialGradient(GLOW, GLOW, 0, GLOW, GLOW, GLOW);
   light.addColorStop(0, "rgb(255 244 190)");
   light.addColorStop(0.2, "rgb(255 230 150 / 0.75)");
   light.addColorStop(1, "rgb(255 214 120 / 0)");
   ctx.fillStyle = light;
-  ctx.beginPath();
-  ctx.arc(x, y, size, 0, TURN);
-  ctx.fill();
+  ctx.fillRect(0, 0, GLOW * 2, GLOW * 2);
+  return canvas;
 }
 
 function drawPetals(
   ctx: CanvasRenderingContext2D,
+  glow: HTMLCanvasElement,
   { width, height, ground, night }: Field,
   open: number,
   time: number,
@@ -140,7 +143,8 @@ function drawPetals(
 
     ctx.globalAlpha = alpha * 0.95;
     if (night && i % 2) {
-      drawGlow(ctx, x, y, 5 + b * 5);
+      const size = 5 + b * 5;
+      ctx.drawImage(glow, x - size, y - size, size * 2, size * 2);
       continue;
     }
     ctx.save();
@@ -164,6 +168,7 @@ function drawPetals(
  */
 export function createMeadow() {
   const heads = drawHeads();
+  const glow = drawGlow();
   let open = 0;
   /** Runs a little faster the longer the button is held. */
   let time = 0;
@@ -195,7 +200,7 @@ export function createMeadow() {
       ctx.save();
       ctx.lineCap = "round";
       drawFlowers(ctx, heads, field, open * (1 - smooth(span(since, 1.4, 4.2))), time);
-      drawPetals(ctx, field, open, time, since);
+      drawPetals(ctx, glow, field, open, time, since);
       ctx.restore();
     },
   };

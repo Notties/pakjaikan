@@ -541,6 +541,7 @@ test("the words that leave sit where they were written", async ({ page }) => {
       const { width, height } = element;
       const { data } = element.getContext("2d")!.getImageData(0, 0, width, height);
       const ratio = Math.min(devicePixelRatio, 2);
+      const box = element.getBoundingClientRect();
       const inked: { y: number; left: number; right: number }[] = [];
       for (let y = 0; y < height; y++) {
         let left = -1;
@@ -551,7 +552,11 @@ test("the words that leave sit where they were written", async ({ page }) => {
             right = x;
           }
         if (left >= 0)
-          inked.push({ y: y / ratio, left: left / ratio, right: right / ratio });
+          inked.push({
+            y: box.top + y / ratio,
+            left: box.left + left / ratio,
+            right: box.left + right / ratio,
+          });
       }
       return inked;
     });

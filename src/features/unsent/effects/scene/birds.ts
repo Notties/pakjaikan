@@ -24,15 +24,13 @@ interface Bit {
 }
 
 /** Reads where there is ink, then spreads dust and birds evenly over it. */
-function sample({ canvas, ratio, top, height }: LetterPicture) {
+function sample({ canvas, ratio, left, top }: LetterPicture) {
   const dust: Bit[] = [];
   const birds: Bit[] = [];
-  const first = Math.max(0, Math.floor(top * ratio));
-  const rows = Math.min(canvas.height - first, Math.ceil(height * ratio));
   const ctx = canvas.getContext("2d");
-  if (!ctx || rows <= 0) return { dust, birds };
+  if (!ctx) return { dust, birds };
 
-  const { data } = ctx.getImageData(0, first, canvas.width, rows);
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const step = ratio >= 1.5 ? 3 : 1;
   let ink = 0;
   for (let i = 3; i < data.length; i += 4 * step) if (data[i] > SOLID) ink++;
@@ -49,8 +47,8 @@ function sample({ canvas, ratio, top, height }: LetterPicture) {
     if (seen < nextDust && seen < nextBird) continue;
     const pixel = (i - 3) / 4;
     const bit = () => ({
-      x: (pixel % canvas.width) / ratio,
-      y: (Math.floor(pixel / canvas.width) + first) / ratio,
+      x: left + (pixel % canvas.width) / ratio,
+      y: top + Math.floor(pixel / canvas.width) / ratio,
       a: Math.random(),
       b: Math.random(),
       c: Math.random(),
@@ -71,24 +69,25 @@ function sample({ canvas, ratio, top, height }: LetterPicture) {
 /** The words that have not come loose yet: everything right of a soft edge. */
 function drawWords(
   ctx: CanvasRenderingContext2D,
-  { canvas, ratio, top, height, opacity }: LetterPicture,
+  { canvas, ratio, left, top, width: wide, height, opacity }: LetterPicture,
   edge: number,
 ) {
   const strip = (x: number, width: number, alpha: number) => {
     ctx.globalAlpha = alpha * opacity;
     ctx.drawImage(
       canvas,
-      x * ratio, top * ratio, width * ratio, height * ratio,
+      (x - left) * ratio, 0, width * ratio, height * ratio,
       x, top, width, height,
     );
   };
   const from = Math.round(edge);
+  const right = left + wide;
   const step = 3;
   for (let x = 0; x < SOFT_EDGE; x += step)
-    if (from + x >= 0) strip(from + x, step, (x + step / 2) / SOFT_EDGE);
-  const solid = Math.max(0, from + SOFT_EDGE);
-  const rest = canvas.width / ratio - solid;
-  if (rest > 0) strip(solid, rest, 1);
+    if (from + x >= left && from + x + step <= right)
+      strip(from + x, step, (x + step / 2) / SOFT_EDGE);
+  const solid = Math.max(left, from + SOFT_EDGE);
+  if (solid < right) strip(solid, right - solid, 1);
 }
 
 /** Two strokes for the wings. `up` is where they beat, and the tips follow. */
@@ -114,7 +113,7 @@ export function drawBird(
  * The words come loose from one side to the other. Strokes of them open into
  * small birds that leave together.
  */
-export function flyAway(picture: LetterPicture, night: boolean) {
+function startFlight(picture: LetterPicture, night: boolean) {
   const { dust, birds } = sample(picture);
   let left = Infinity;
   let right = -Infinity;
@@ -185,5 +184,17 @@ export function flyAway(picture: LetterPicture, night: boolean) {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  };
+}
+
+/**
+ * Reads the picture one frame after the letter went, so that the page does not
+ * have to change and read it all at once. Nothing moves that early.
+ */
+export function flyAway(picture: LetterPicture, night: boolean) {
+  let flight: ReturnType<typeof startFlight> | null = null;
+  return (ctx: CanvasRenderingContext2D, time: number, width: number) => {
+    flight ??= startFlight(picture, night);
+    flight(ctx, time, width);
   };
 }

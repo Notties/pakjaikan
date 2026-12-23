@@ -80,6 +80,13 @@ nothing remembers that they did.
 A short letter sits in the middle and grows both ways. When it outgrows its space it is written a little smaller and
 scrolls, and older lines fade towards the top. They come back when someone scrolls up.
 
+### Staying smooth
+
+- `src/lib/fonts` lists the fonts the first screen needs, and `document-head` asks for them along with the page. After
+  the opening, `effects/warm-up` gets the other fonts and the light of the lamp ready while nothing is happening.
+- Flower heads, small lights, leaves and the grain of the paper are drawn once and used again and again.
+- The picture of the words is only as large as the words. It is read one frame after the letter has gone.
+
 ### Letting go
 
 Holding the button for 2.6 seconds lets the letter go. Flowers open along the ground meanwhile and their petals rise

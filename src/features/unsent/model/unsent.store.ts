@@ -8,7 +8,9 @@ export interface LetterPicture {
   /** Canvas pixels for each CSS pixel. */
   ratio: number;
   /** The part of the page the words were on, in CSS pixels. */
+  left: number;
   top: number;
+  width: number;
   height: number;
   /** Holding the button has already faded the letter this far. */
   opacity: number;

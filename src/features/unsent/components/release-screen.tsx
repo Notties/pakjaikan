@@ -30,7 +30,9 @@ export function ReleaseScreen({ text, onDone }: Props) {
 
     // Without the scene, or with reduced motion, the words fade where they are.
     if (picture) {
-      host.current?.style.setProperty("--from", `${picture.opacity}`);
+      const { left, top, width, height, opacity } = picture;
+      if (host.current)
+        host.current.style.cssText = `--from:${opacity};left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
       host.current?.append(picture.canvas);
     }
     const timer = setTimeout(finish, picture ? FADE : NOTHING_TO_SHOW);

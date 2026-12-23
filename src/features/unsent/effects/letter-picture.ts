@@ -8,6 +8,7 @@ const FADE = { top: 26, topWhileWriting: 150, bottom: 50 };
 interface Row {
   text: string;
   left: number;
+  right: number;
   top: number;
   height: number;
 }
@@ -136,10 +137,12 @@ function visibleRows(field: HTMLTextAreaElement) {
       if (row && Math.abs(row.top - box.top) < box.height / 2) {
         row.text += segment;
         row.left = Math.min(row.left, box.left);
+        row.right = Math.max(row.right, box.right);
       } else {
         rows.push({
           text: segment,
           left: box.left,
+          right: box.right,
           top: box.top,
           height: box.height,
         });
@@ -151,7 +154,7 @@ function visibleRows(field: HTMLTextAreaElement) {
 
 function eraseEdge(
   ctx: CanvasRenderingContext2D,
-  width: number,
+  { left, width }: { left: number; width: number },
   edge: number,
   inside: number,
 ) {
@@ -160,7 +163,25 @@ function eraseEdge(
   fade.addColorStop(0, "#000");
   fade.addColorStop(1, "transparent");
   ctx.fillStyle = fade;
-  ctx.fillRect(0, Math.min(edge, inside), width, Math.abs(inside - edge));
+  ctx.fillRect(left, Math.min(edge, inside), width, Math.abs(inside - edge));
+}
+
+/** The part of the page the rows cover, with room for tails and tall marks. */
+function around(
+  rows: readonly Row[],
+  view: DOMRect,
+  page: { width: number; height: number },
+  ratio: number,
+) {
+  const room = Math.max(...rows.map((row) => row.height));
+  // On whole pixels, so that the words stay as sharp as they were.
+  const snap = (value: number) => Math.floor(value * ratio) / ratio;
+  const left = snap(Math.max(0, Math.min(...rows.map((row) => row.left)) - room));
+  const top = snap(Math.max(0, view.top, rows[0].top - room));
+  const right = Math.min(page.width, Math.max(...rows.map((row) => row.right)) + room);
+  const last = rows[rows.length - 1];
+  const bottom = Math.min(page.height, view.bottom, last.top + last.height + room);
+  return { left, top, width: right - left, height: bottom - top };
 }
 
 /**
@@ -170,41 +191,43 @@ function eraseEdge(
  */
 export function pictureLetter(
   field: HTMLTextAreaElement,
-  { width, height }: { width: number; height: number },
+  page: { width: number; height: number },
 ): LetterPicture | null {
   try {
+    const rows = visibleRows(field);
+    if (!rows.length) return null;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-
     const style = getComputedStyle(field);
     const view = field.getBoundingClientRect();
+    const box = around(rows, view, page, ratio);
+    canvas.width = Math.ceil(box.width * ratio);
+    canvas.height = Math.ceil(box.height * ratio);
+
     const edges = fadingEdges(field);
 
     ctx.scale(ratio, ratio);
-    ctx.beginPath();
-    ctx.rect(0, view.top, width, view.height);
-    ctx.clip();
-
+    ctx.translate(-box.left, -box.top);
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     ctx.fillStyle = style.color;
-    for (const row of visibleRows(field)) {
+    for (const row of rows) {
       const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } =
         ctx.measureText(row.text);
       ctx.fillText(row.text, row.left, row.top + (row.height + up - down) / 2);
     }
 
     ctx.globalCompositeOperation = "destination-out";
-    eraseEdge(ctx, width, view.top, view.top + edges.top);
-    eraseEdge(ctx, width, view.bottom, view.bottom - edges.bottom);
+    eraseEdge(ctx, box, view.top, view.top + edges.top);
+    eraseEdge(ctx, box, view.bottom, view.bottom - edges.bottom);
     return {
       canvas,
       ratio,
-      top: view.top,
-      height: view.height,
+      left: box.left,
+      top: box.top,
+      width: canvas.width / ratio,
+      height: canvas.height / ratio,
       opacity: Number(style.opacity),
     };
   } catch {

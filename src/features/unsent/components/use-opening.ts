@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { getScene } from "../effects/scene/scene";
+import { warmUp } from "../effects/warm-up";
 import { useUnsent } from "../model/unsent.store";
 
 /** Milliseconds to wait for the handwriting before starting without it. */
@@ -55,6 +56,8 @@ export function useOpening(name: RefObject<HTMLElement | null>) {
   }, [name]);
 
   useEffect(() => () => clearTimeout(arriving.current), []);
+
+  useEffect(() => (stage === "over" ? warmUp() : undefined), [stage]);
 
   return stage;
 }

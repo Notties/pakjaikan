@@ -353,6 +353,7 @@ export function startScene(
 
   /** Follows the layout, which decides whether there is room for a bench. */
   const place = () => {
+    const was = [canvas.width, canvas.height, ground, scale].join();
     const resized = width !== canvas.clientWidth || height !== canvas.clientHeight;
     if (resized && opening) cut();
     if (resized) before = null;
@@ -385,6 +386,9 @@ export function startScene(
       starlight = night ? 1 : 0;
       daytime = night ? 0 : 1;
     }
+    // Several things ask at once while the page loads. One drawing is enough.
+    const same = was === [canvas.width, canvas.height, ground, scale].join();
+    if (same && !resized && !still) return;
     const now = performance.now() / 1000;
     if (!opening) drawPose(now);
     paint(now, 0);

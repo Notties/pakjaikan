@@ -563,7 +563,6 @@
 
   .fading-letter {
     position: absolute;
-    inset: 0;
     pointer-events: none;
     animation: letter-out 1400ms ease-in both;
   }

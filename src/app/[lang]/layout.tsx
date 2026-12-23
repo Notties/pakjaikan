@@ -32,7 +32,7 @@ export default async function LangLayout({
 
   return (
     <html lang={lang} suppressHydrationWarning>
-      <DocumentHead />
+      <DocumentHead lang={lang} />
       <body>
         <DraftGuard />
         <NightWatch />

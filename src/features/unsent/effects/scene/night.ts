@@ -15,7 +15,7 @@ let lamplight: HTMLCanvasElement | null = null;
  * Worked out once: a small halo, a wide soft fall of light, and a pool on the
  * ground under the bench.
  */
-function drawLamplight() {
+export function drawLamplight() {
   if (lamplight) return lamplight;
   const coarse = 2;
   const { canvas, ctx } = newSheet(REACH.width / coarse, REACH.height / coarse, 1);
