@@ -160,25 +160,6 @@
     line-height: 1.5;
   }
 
-  .sound {
-    position: absolute;
-    top: max(0.5rem, env(safe-area-inset-top));
-    right: max(0.5rem, calc(50% - 30rem));
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    color: var(--color-soft-ink);
-  }
-  .sound svg {
-    width: 1.5rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
   /* The letter scrolls inside the page. The page itself never does. */
   .page {
     position: relative;
@@ -192,7 +173,7 @@
       opacity 950ms ease,
       transform 950ms var(--slow);
   }
-  body:has(.sheet:not([data-leaving])) .page {
+  body:has(.popup:not([data-leaving])) .page {
     opacity: 0.38;
     transform: scale(0.98);
   }
@@ -232,7 +213,7 @@
   /* --- The opening ------------------------------------------------------- */
 
   /*
-   * The letter can be written from the start. Only what stands around it waits.
+   * Nothing can be written or pressed until it is over.
    * These are animations, so that everything shows by itself if the script never
    * arrives, and at once with reduced motion.
    */
@@ -242,10 +223,12 @@
       :is(.invitation p, .aside) {
       animation: unseen 15s;
     }
-    .page:is([data-opening="waiting"], [data-opening="playing"])
-      :is(.sound, .quiet-links) {
+    .page:is([data-opening="waiting"], [data-opening="playing"]) .quiet-links {
       animation: unseen 15s;
       animation-name: unseen, unreachable;
+    }
+    .page[data-opening] textarea {
+      animation: unreachable 15s;
     }
   }
   .page[data-opening="playing"] .wordmark {
@@ -254,7 +237,7 @@
     pointer-events: none;
     will-change: transform;
   }
-  .page[data-opening="arriving"] :is(.sound, .quiet-links, .aside) {
+  .page[data-opening="arriving"] :is(.quiet-links, .aside) {
     animation: fade-in 1.3s backwards;
   }
   .page[data-opening="arriving"] .invitation p {
@@ -272,11 +255,10 @@
 
   /* While someone writes, the rest of the page steps back. */
   .wordmark,
-  .sound,
   .quiet-links {
     transition: opacity 1.1s;
   }
-  .page[data-quiet] :is(.wordmark, .sound, .quiet-links):not(:focus-within) {
+  .page[data-quiet] :is(.wordmark, .quiet-links):not(:focus-within) {
     opacity: 0;
   }
 
@@ -438,6 +420,7 @@
   /* --- What can be done ---------------------------------------------------- */
 
   .foot {
+    position: relative;
     display: flex;
     grid-row: 3;
     flex-direction: column;
@@ -542,21 +525,94 @@
     text-decoration: underline;
     text-underline-offset: 0.3em;
   }
+  /* Three dots. Everything else is in a small box above them. */
   .quiet-links {
+    position: relative;
+  }
+  .dots {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 2.75rem;
+  }
+  .dots svg {
+    width: 1.625rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-width 300ms;
+  }
+  .dots:is(:hover, [aria-expanded="true"]) svg {
+    stroke-width: 4;
+  }
+  .popover {
+    --shift: -50%;
+    --tail: 50%;
+    position: absolute;
+    bottom: calc(100% + 0.625rem);
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    width: 13rem;
+    padding: 0.5rem;
+    border-radius: 1.375rem;
+    background: var(--color-raised);
+    box-shadow: 0 6px 40px rgb(80 68 58 / 0.18);
+    color: var(--color-ink);
+    opacity: 0;
+    transform: translate(var(--shift), 0.5rem);
+    visibility: hidden;
+    transition:
+      opacity 450ms,
+      transform 600ms var(--settle),
+      visibility 450ms;
+  }
+  html[data-night] .popover {
+    box-shadow: 0 6px 40px rgb(10 14 32 / 0.55);
+  }
+  .popover[data-open] {
+    opacity: 1;
+    transform: translate(var(--shift), 0);
+    visibility: visible;
+  }
+  /* Points at the dots. */
+  .popover::after {
+    content: "";
+    position: absolute;
+    bottom: -0.3125rem;
+    left: calc(var(--tail) - 0.4375rem);
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 0 0 0.25rem;
+    background: inherit;
+    rotate: 45deg;
+  }
+  .popover > * {
+    position: relative;
+    z-index: 1;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 clamp(0.875rem, 4vw, 1.625rem);
-    font-size: 0.875rem;
-  }
-  .quiet-links a {
-    display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    border-radius: 1rem;
+    font-family: var(--font-hand);
+    font-size: 1.0625rem;
+    transition: background 300ms;
   }
-  .quiet-links a:is(:hover, :focus-visible) {
-    text-decoration: underline;
-    text-underline-offset: 0.32em;
+  .popover > :hover {
+    background: var(--color-pressed);
+  }
+  .sound svg {
+    width: 1.5rem;
+    /* As wide on both sides, so the words stay in the middle. */
+    margin-left: -2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   /* --- Release and what is left ------------------------------------------- */
@@ -576,7 +632,6 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
     min-height: 0;
     padding: 0 1.5rem;
     text-align: center;
@@ -589,7 +644,9 @@
     white-space: pre-line;
     animation: fade-in 2.6s 0.2s ease-out backwards;
   }
-  .closing .button {
+  .next {
+    min-height: 3.75rem;
+    font-size: 1.1875rem;
     animation: fade-in 1.6s 2s ease-out backwards;
   }
 
@@ -599,9 +656,19 @@
       grid-template-rows: minmax(0, 1fr) auto auto;
     }
     .bench,
-    .under:not([data-asking]),
     .note:empty {
       display: none;
+    }
+    /* The dots move beside the button. */
+    .under:not([data-asking]) {
+      position: absolute;
+      bottom: max(0.5rem, env(safe-area-inset-bottom));
+      left: 0.5rem;
+    }
+    .under:not([data-asking]) .popover {
+      --shift: 0;
+      --tail: 1.75rem;
+      left: 0;
     }
     .foot {
       padding-top: 0.375rem;
@@ -611,77 +678,62 @@
     }
   }
 
-  /* --- Sheets --------------------------------------------------------------- */
+  /* --- Popup ---------------------------------------------------------------- */
 
-  .sheet {
-    position: fixed;
-    inset: auto 0 0;
-    flex-direction: column;
-    width: min(100%, 37.5rem);
+  .popup {
+    width: min(100% - 2.5rem, 31rem);
     max-width: none;
-    max-height: min(86dvh, 45rem);
-    margin: 0 auto;
+    max-height: none;
+    margin: auto;
     overflow: hidden;
-    border-radius: 1.875rem 1.875rem 0 0;
+    border-radius: 1.75rem;
     background: var(--color-raised);
-    box-shadow: 0 -14px 60px rgb(80 68 58 / 0.18);
+    box-shadow: 0 18px 70px rgb(80 68 58 / 0.16);
     color: var(--color-ink);
-    translate: 0 var(--pull, 0px);
-    transition: translate 400ms var(--settle);
-    animation: sheet-up 950ms var(--slow) backwards;
+    animation: popup-in 850ms var(--slow) backwards;
   }
-  .sheet[open] {
-    display: flex;
+  .popup[data-leaving] {
+    animation: fade-out 450ms forwards;
   }
-  .sheet[data-pulling] {
-    transition: none;
-  }
-  .sheet[data-leaving] {
-    animation: sheet-down 800ms var(--slow) forwards;
-  }
-  .sheet::backdrop {
+  .popup::backdrop {
     background: rgb(255 255 255 / 0.4);
-    animation: fade-in 950ms;
+    animation: fade-in 850ms;
   }
-  html[data-night] .sheet::backdrop {
+  html[data-night] .popup::backdrop {
     background: rgb(20 25 48 / 0.5);
   }
-  .sheet[data-leaving]::backdrop {
-    animation: fade-out 800ms forwards;
+  .popup[data-leaving]::backdrop {
+    animation: fade-out 450ms forwards;
   }
-  .sheet-grip {
-    flex: none;
-    padding: 0.75rem 1.75rem 0.375rem;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
+  .popup-inside {
+    display: flex;
+    flex-direction: column;
+    max-height: min(80dvh, 40rem);
+    padding: 1.625rem 0 1.25rem;
   }
-  .sheet-grip::before {
-    content: "";
-    display: block;
-    width: 2.625rem;
-    height: 0.3125rem;
-    margin: 0 auto 1.125rem;
-    border-radius: 0.1875rem;
-    background: #d8d5d1;
+  .popup-inside > .heading {
+    padding: 0 1.625rem 0.25rem;
+    text-align: center;
   }
-  .sheet-body {
+  .popup-body {
     flex: 1;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 0 1.75rem 0.625rem;
+    padding: 0 1.625rem 1.75rem;
+    /* More to read fades away instead of being cut. */
+    mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
   }
-  .sheet-close {
+  .popup-close {
     flex: none;
-    min-height: 3.375rem;
-    margin: 0.625rem 1.75rem max(1.125rem, env(safe-area-inset-bottom));
-    border-radius: 1.6875rem;
+    min-height: 3.25rem;
+    margin: 0.25rem 1.625rem 0;
+    border-radius: 1.625rem;
     background: var(--color-pressed);
     font-weight: 500;
   }
 
-  /* --- Reading: sheets and the privacy page --------------------------------- */
+  /* --- Reading: popup and the privacy page --------------------------------- */
 
   .heading {
     font-family: var(--font-hand);
@@ -825,14 +877,10 @@
     opacity: 0;
   }
 }
-@keyframes sheet-up {
+@keyframes popup-in {
   from {
-    translate: 0 105%;
-  }
-}
-@keyframes sheet-down {
-  to {
-    translate: 0 105%;
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
   }
 }
 

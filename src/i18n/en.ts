@@ -15,7 +15,6 @@ export const en: Dictionary = {
     },
     imageAlt: "Two friends and a cat on a bench under a tree, drawn in pencil",
   },
-  sound: "Sound",
   letter: {
     heading: "Write a letter you won't send, then let it go",
     label: "Your letter",
@@ -51,7 +50,9 @@ export const en: Dictionary = {
     ],
     another: "Write another letter",
   },
-  links: {
+  more: {
+    label: "Sound, language and privacy",
+    sound: { turnOn: "Turn sound on", turnOff: "Turn sound off" },
     privacy: "Privacy",
   },
   privacy: {
@@ -88,5 +89,5 @@ export const en: Dictionary = {
     elsewhereBefore: "Anywhere else, you can look for a helpline near you at ",
     elsewhereAfter: ".",
   },
-  closeSheet: "Back to your letter",
+  closePopup: "Back to your letter",
 };

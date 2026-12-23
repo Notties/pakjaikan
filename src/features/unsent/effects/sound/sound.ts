@@ -81,14 +81,13 @@ export function turnSound(on: boolean) {
 
 const TOUCHES = ["pointerdown", "pointerup", "keydown"] as const;
 
-/** Starts the sound with the first touch or key. The speaker speaks for itself. */
+/** Starts the sound with the first touch or key. */
 export function soundWithFirstTouch() {
   const forget = () => {
     for (const touch of TOUCHES) document.removeEventListener(touch, start, true);
   };
-  const start = ({ target }: Event) => {
+  const start = () => {
     if (!waits) return forget();
-    if (target instanceof Element && target.closest(".sound")) return;
     // A finger counts only once it is lifted.
     if (navigator.userActivation && !navigator.userActivation.isActive) return;
     forget();

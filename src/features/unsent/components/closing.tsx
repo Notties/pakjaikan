@@ -14,11 +14,11 @@ export function Closing({
   const closingIndex = useUnsent((state) => state.closingIndex);
   const { writeAnother } = useUnsent.getState();
   const { messages, another } = text;
-  const button = useRef<HTMLButtonElement>(null);
+  const words = useRef<HTMLHeadingElement>(null);
 
   // The tree steps back if these words reach it.
   useEffect(() => {
-    const { current } = button;
+    const { current } = words;
     if (!current?.parentElement) return;
     const sizes = new ResizeObserver(() =>
       getScene()?.setWords(current.offsetTop + current.offsetHeight),
@@ -30,15 +30,21 @@ export function Closing({
   return (
     <>
       <div className="closing">
-        <h2 data-arrive tabIndex={-1} className="closing-words">
+        <h2 ref={words} data-arrive tabIndex={-1} className="closing-words">
           {messages[(closingIndex - 1 + messages.length) % messages.length]}
         </h2>
-        <button ref={button} type="button" className="button" onClick={writeAnother}>
-          {another}
-          <PencilLine />
-        </button>
       </div>
-      <div className="foot">{links}</div>
+      {/* The button is where the one before it was, so a thumb can stay there. */}
+      <div className="foot">
+        <div className="spot">
+          <button type="button" className="button next" onClick={writeAnother}>
+            {another}
+            <PencilLine />
+          </button>
+        </div>
+        <div className="note" />
+        <div className="under">{links}</div>
+      </div>
     </>
   );
 }

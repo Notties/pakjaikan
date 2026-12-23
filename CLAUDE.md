@@ -6,15 +6,16 @@ A small, private web experience for writing a letter and letting it go. See READ
 It was called Unsent before; people see the new name, and the folder and the code keep the old one.
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
-- One page, ready to write on arrival. Do not add screens or steps back; the owner asked for fewer.
+- One page, ready to write as soon as the opening is over. Do not add screens or steps back; the owner asked for fewer.
+- What can be pressed is at the bottom, within reach of a thumb: the button, and three dots with sound, language and privacy behind them. The dots open a small box right above them, not a drawer or a dialog over the page. Only the long privacy text opens in the middle. The button after letting go is where the one before it was. The owner picked all of this.
 - The look is white paper with a small pencil drawing in pale green and blue: two friends and a cat, seen from behind, with one tree, a few flowers and soft light beside them. The owner chose these; add nothing else. Everything sits on one middle line and stays very sparse. Tinted backgrounds by day were tried and turned down.
 - Light is soft and pale, with no edges and no drawn sun. It follows the clock of the device. From 18:30 to 05:30 the page is dark blue, a street lamp replaces the tree and the cat sleeps. Lines stay dark and clear at night.
-- An opening plays once per load: a cat up close, then birds that become the name. Writing ends it at once. No skip buttons anywhere; the owner had them removed.
+- An opening plays once per load: a cat up close, then birds that become the name. Nobody can write until it is over; the owner asked for that. No skip buttons anywhere; the owner had them removed.
 - Mali is the handwriting, for the letter and what can be pressed. Anuphan is for small print. Small text keeps 4.5:1 contrast.
 - Holding the button is the one grand moment: flowers open all along the ground and petals rise past the words. The owner picked this over birds and wind. The page is sparse again afterwards.
-- Motion is slow and never pops up. It stops with reduced motion and never delays writing.
+- Motion is slow and never pops up. It stops with reduced motion, and only the opening keeps anyone from writing.
 - A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.
-- Sound is nature with soft chords far behind it, birds by day and crickets by night, and it answers writing, holding and letting go. The owner picked it over piano and music box, and wants it on by default. Browsers allow it only from the first touch, so it fades in then. The speaker turns it off, and nothing remembers the choice.
+- Sound is nature with soft chords far behind it, birds by day and crickets by night, and it answers writing, holding and letting go. The owner picked it over piano and music box, and wants it on by default. Browsers allow it only from the first touch, so it fades in then. A choice above the three dots turns it off, and nothing remembers it.
 - Do not widen the scope without asking. The words always leave as birds, and the flowers above are the only other effect of letting go.
 
 ## Privacy, not negotiable

@@ -15,7 +15,6 @@ export const th: Dictionary = {
     },
     imageAlt: "ภาพวาดดินสอ เพื่อนสองคนกับแมวหนึ่งตัวนั่งพักอยู่ข้างต้นไม้",
   },
-  sound: "เสียง",
   letter: {
     heading: "เขียนเรื่องในใจ แล้วปล่อยไป",
     label: "เขียนตรงนี้",
@@ -51,7 +50,9 @@ export const th: Dictionary = {
     ],
     another: "เขียนอีกเรื่อง",
   },
-  links: {
+  more: {
+    label: "เสียง ภาษา และความเป็นส่วนตัว",
+    sound: { turnOn: "เปิดเสียง", turnOff: "ปิดเสียง" },
     privacy: "ความเป็นส่วนตัว",
   },
   privacy: {
@@ -88,5 +89,5 @@ export const th: Dictionary = {
     elsewhereBefore: "ถ้าอยู่ต่างประเทศ หาสายด่วนใกล้คุณได้ที่ ",
     elsewhereAfter: "",
   },
-  closeSheet: "กลับไปเขียนต่อ",
+  closePopup: "กลับไปเขียนต่อ",
 };

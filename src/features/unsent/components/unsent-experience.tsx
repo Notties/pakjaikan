@@ -5,14 +5,14 @@ import { PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
+import { soundWithFirstTouch } from "../effects/sound/sound";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
 import { Letter } from "./letter";
+import { Popup } from "./popup";
 import { QuietLinks } from "./quiet-links";
 import { ReleaseScreen } from "./release-screen";
 import { SceneCanvas } from "./scene-canvas";
-import { Sheet } from "./sheet";
-import { SoundButton } from "./sound-button";
 import { useOpening } from "./use-opening";
 
 /** Milliseconds after the last key before the rest of the page comes back. */
@@ -45,6 +45,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   }, [stage]);
 
   useEffect(() => () => clearTimeout(calm.current), []);
+  useEffect(soundWithFirstTouch, []);
 
   /** Everything but the letter steps back while someone is writing. */
   const hush = () => {
@@ -54,7 +55,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   };
 
   const links = (
-    <QuietLinks lang={lang} text={dict.links} onOpen={() => setReadsPrivacy(true)} />
+    <QuietLinks lang={lang} text={dict.more} onPrivacy={() => setReadsPrivacy(true)} />
   );
 
   return (
@@ -64,9 +65,7 @@ export function UnsentExperience({ lang, dict }: Props) {
         data-quiet={quiet || undefined}
         data-opening={opening === "over" ? undefined : opening}
       >
-        <SiteHeader name={dict.name} nameRef={name}>
-          <SoundButton label={dict.sound} />
-        </SiteHeader>
+        <SiteHeader name={dict.name} nameRef={name} />
         <main ref={main} className="page-main">
           <h1 className="sr-only">{dict.letter.heading}</h1>
           <SceneCanvas />
@@ -85,13 +84,13 @@ export function UnsentExperience({ lang, dict }: Props) {
         </main>
       </div>
       {readsPrivacy && (
-        <Sheet
+        <Popup
           title={dict.privacy.heading}
-          close={dict.closeSheet}
+          close={dict.closePopup}
           onClosed={() => setReadsPrivacy(false)}
         >
           <PrivacyText text={dict.privacy} />
-        </Sheet>
+        </Popup>
       )}
     </>
   );

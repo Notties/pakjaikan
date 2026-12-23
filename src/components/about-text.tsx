@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/i18n/dictionary";
 
-/** What happens to a letter. Shown in a sheet and on its own page. */
+/** What happens to a letter. Shown in a popup and on its own page. */
 export function PrivacyText({ text }: { text: Dictionary["privacy"] }) {
   return text.sections.map((section) => (
     <section key={section.heading}>

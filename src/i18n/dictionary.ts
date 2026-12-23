@@ -9,7 +9,6 @@ export interface Dictionary {
     imageAlt: string;
   };
   /** Names the button that turns the scratch of the pencil on and off. */
-  sound: string;
   letter: {
     /** Says what the page is for. Heard and searched, not seen. */
     heading: string;
@@ -31,7 +30,13 @@ export interface Dictionary {
   };
   releasing: { status: string };
   closing: { messages: string[]; another: string };
-  links: { privacy: string };
+  /** Behind the three dots. */
+  more: {
+    /** Read aloud for the dots, which have no words. */
+    label: string;
+    sound: { turnOn: string; turnOff: string };
+    privacy: string;
+  };
   privacy: {
     heading: string;
     sections: { heading: string; body: string[] }[];
@@ -47,6 +52,6 @@ export interface Dictionary {
     elsewhereBefore: string;
     elsewhereAfter: string;
   };
-  /** Puts away a sheet that covers the letter. */
-  closeSheet: string;
+  /** Puts away the popup over the letter. */
+  closePopup: string;
 }

@@ -91,7 +91,7 @@ function settle(field: HTMLTextAreaElement) {
 interface Props {
   text: Dictionary["letter"];
   links: ReactNode;
-  /** The opening is over, so the empty page may ask something else. */
+  /** The opening is over. Until then nothing can be written. */
   ready: boolean;
   onWrite: () => void;
 }
@@ -116,6 +116,11 @@ export function Letter({ text, links, ready, onWrite }: Props) {
     // Keep words typed before the page's JavaScript arrived. The store wins if
     // it has any: React may have emptied the field while it was starting up.
     if (!useUnsent.getState().content && field.value) setContent(field.value);
+  }, [setContent]);
+
+  useEffect(() => {
+    const field = letter.current;
+    if (!field || !ready) return;
     // On touch screens this would throw up the keyboard over the invitation.
     if (
       document.activeElement !== field &&
@@ -124,7 +129,7 @@ export function Letter({ text, links, ready, onWrite }: Props) {
       field.setSelectionRange(field.value.length, field.value.length);
       field.focus({ preventScroll: true });
     }
-  }, [setContent]);
+  }, [ready]);
 
   useEffect(() => {
     const field = letter.current;

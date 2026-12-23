@@ -36,8 +36,9 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 - `src/features/unsent/model` holds the Zustand store. Every action names the stage it may run from.
 - `src/features/unsent/components` holds the page and its three states: `letter`, `release-screen`, `closing`.
 - `src/features/unsent/effects` holds the picture of the letter and the drawn scene.
-- `src/components/about-text` is the privacy and support text. Privacy opens in a sheet over the letter, and both are on a page
-  of its own for direct links and for browsers without JavaScript.
+- `src/components/about-text` is the privacy and support text. The three dots at the bottom lead to it: privacy
+  opens in a popup over the letter, and both are on
+  a page of its own for direct links and for browsers without JavaScript.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
 - `src/app/[lang]` is every page. `/` is a redirect in `next.config.ts` to `/th` or `/en`, by the language of the browser.
 - `src/lib/site` knows the address of the site and every page on it. See Search below.
@@ -62,8 +63,9 @@ stretches, and `shadow` lays the outline of everything on the ground. `night` ha
 ### The opening
 
 `effects/scene/opening` starts close to the cat, steps back, and lets birds become the name. `use-opening` plays it
-once each time the site is loaded, because nothing is remembered. The letter can be written all along, and the first word
-ends the opening. There is no skip button, because the owner asked for none. It does not play with reduced motion, or without room for the bench.
+once each time the site is loaded, because nothing is remembered. Nothing can be written or pressed until it is over,
+because the owner asked for that, and there is no skip button for the same reason. If the scripts never come, the page
+shows itself after fifteen seconds. Turning the phone or changing the window ends it. It does not play with reduced motion, or without room for the bench.
 
 ### The pencil
 
@@ -77,7 +79,7 @@ thin line stands there instead. With reduced motion, or without a canvas, the br
 `effects/sound` has wind, birds by day, crickets by night, and soft chords far behind them. It also answers: a pencil
 scratches for each letter, notes climb while the button is held, and wings pass as the words leave. `parts` makes every
 sound from tones and noise, so nothing is downloaded, and `soundscape` plays them. Sound is on by default, but most
-browsers keep a page silent until someone touches it, so it fades in with the first touch or key. The speaker turns it off, and
+browsers keep a page silent until someone touches it, so it fades in with the first touch or key. A choice above the three dots turns it off, and
 nothing remembers that: the next visit starts with sound again.
 
 ### A long letter

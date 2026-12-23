@@ -31,18 +31,26 @@ const button = (page: Page, name: string) =>
 const closing = (page: Page) =>
   page.getByRole("heading", { name: "Some things can rest here." });
 
-/** Opens a page and ends its opening the way a visitor can: by writing. */
+/**
+ * The opening has to be watched to its end, which takes a while. A window that
+ * changes size cuts it short, so that is what most tests do.
+ */
+async function pastOpening(page: Page) {
+  await expect(page.locator("[data-opening=waiting]")).toHaveCount(0);
+  const size = page.viewportSize()!;
+  if (await page.locator("[data-opening]").count())
+    await page.setViewportSize({ ...size, height: size.height - 1 });
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await page.setViewportSize(size);
+}
+
 async function arrive(page: Page, path = "/en") {
   await page.goto(path);
-  await expect(page.locator("[data-opening=playing]")).toBeVisible();
-  await page.getByRole("textbox").fill("x");
-  await page.getByRole("textbox").fill("");
-  await expect(page.locator("[data-opening]")).toHaveCount(0);
-  await expect(page.locator("[data-quiet]")).toHaveCount(0);
+  await pastOpening(page);
 }
 
 async function write(page: Page, content = LETTER) {
-  await page.goto("/en");
+  await arrive(page);
   await letter(page).fill(content);
 }
 
@@ -58,9 +66,16 @@ async function pressDown(page: Page) {
   await page.mouse.down();
 }
 
-const sheet = (page: Page) => page.getByRole("dialog");
-/** Its slide is under a second. */
-const SLIDE = 1500;
+const popup = (page: Page) => page.getByRole("dialog");
+/** The three dots at the bottom, which have everything else behind them. */
+const dots = (page: Page) => page.locator(".dots");
+/** The small box above the dots. */
+const box = (page: Page) => page.locator(".popover");
+async function openPrivacy(page: Page) {
+  await dots(page).click();
+  await box(page).getByRole("link", { name: "Privacy" }).click();
+  await expect(popup(page).getByText("While you write")).toBeVisible();
+}
 
 /** How much of the scene has been drawn on, as a number of pixels. */
 const inkOnScene = (page: Page, from = 0, to = 1) =>
@@ -77,8 +92,8 @@ const inkOnScene = (page: Page, from = 0, to = 1) =>
     [from, to],
   );
 
-test("the page opens ready to write", async ({ page }, info) => {
-  await page.goto("/en");
+test("the page is ready to write once the opening is over", async ({ page }, info) => {
+  await arrive(page);
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
   await expect(button(page, "Hold to let go")).toBeDisabled();
   if (info.project.name === "phone") await letter(page).tap();
@@ -105,7 +120,7 @@ test("the whole journey, then another empty letter", async ({ page }) => {
 });
 
 test("the journey works in Thai", async ({ page }) => {
-  await page.goto("/th");
+  await arrive(page, "/th");
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await page.getByLabel("เขียนตรงนี้").fill("เรื่องสมมติที่ไม่เคยเล่า");
   await button(page, "กดค้างไว้เพื่อปล่อยไป").click();
@@ -119,17 +134,19 @@ test("the journey works in Thai", async ({ page }) => {
   await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue("");
 });
 
-test("words typed before the page has finished loading are kept", async ({ page }) => {
-  await page.route("**/*.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2500));
-    await route.continue();
-  });
-  await page.goto("/en", { waitUntil: "commit" });
-  await letter(page).pressSequentially("Fictional");
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeHidden();
-  await expect(button(page, "Hold to let go")).toBeDisabled();
-  await expect(button(page, "Hold to let go")).toBeEnabled();
-  await expect(letter(page)).toHaveValue("Fictional");
+test("without its scripts the page still becomes a place to write", async ({ page }) => {
+  await page.route("**/*.js", (route) => route.abort());
+  await page.goto("/en");
+  await expect(letter(page)).toBeHidden();
+  // Fifteen seconds of waiting, all at once.
+  await page.evaluate(() =>
+    document.getAnimations().forEach((animation) => {
+      if (animation instanceof CSSAnimation && /unseen|unreachable/.test(animation.animationName))
+        animation.finish();
+    }),
+  );
+  await expect(letter(page)).toBeVisible();
+  await expect(dots(page)).toBeVisible();
 });
 
 test("words typed at the very moment the page starts up are kept", async ({ page }) => {
@@ -210,60 +227,113 @@ test("a long letter keeps the last line and the button in view", async ({ page }
 
 test("the draft survives a language switch and a look at privacy", async ({ page }) => {
   await write(page);
-  await page.getByRole("link", { name: "Privacy" }).click();
-  await expect(sheet(page)).toBeVisible();
+  await openPrivacy(page);
   await button(page, "Back to your letter").click();
-  await expect(sheet(page)).toHaveCount(0);
+  await expect(popup(page)).toHaveCount(0);
   await expect(letter(page)).toHaveValue(LETTER);
 
+  await dots(page).click();
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue(LETTER);
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page).toHaveTitle(/เขียนเรื่องในใจ/);
 });
 
-test("a sheet slides up slowly over the letter, and Escape puts it away", async ({ page }) => {
+test("three dots open a small box right above them", async ({ page }) => {
   await write(page);
   await expect(page.getByRole("link", { name: "Need to talk to someone?" })).toHaveCount(0);
-  const link = page.getByRole("link", { name: "Privacy" });
-  await link.click();
-  await expect(sheet(page).getByText("While you write")).toBeVisible();
-  const top = () => sheet(page).evaluate((element) => element.getBoundingClientRect().top);
-  const early = await top();
-  await page.waitForTimeout(SLIDE);
-  expect(early).toBeGreaterThan((await top()) + 20);
-  expect(new URL(page.url()).pathname).toBe("/en");
+  await expect(box(page)).toBeHidden();
+  await expect(dots(page)).toHaveAttribute("aria-expanded", "false");
+  await dots(page).click();
+  await expect(box(page)).toHaveCSS("opacity", "1");
+  await expect(dots(page)).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(A_MOMENT);
+  const above = (await box(page).boundingBox())!;
+  const below = (await dots(page).boundingBox())!;
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+  expect(below.y - above.y - above.height).toBeLessThan(20);
+  expect(Math.abs(above.x + above.width / 2 - below.x - below.width / 2)).toBeLessThan(2);
+  // The page stays as it was: it is neither covered nor dimmed.
+  expect(above.height).toBeLessThan(page.viewportSize()!.height * 0.35);
+  await expect(page.locator(".page")).toHaveCSS("opacity", "1");
+  for (const thing of [
+    box(page).getByRole("button", { name: /^Turn sound/ }),
+    box(page).getByRole("link", { name: "ไทย" }),
+    box(page).getByRole("link", { name: "Privacy" }),
+  ])
+    expect((await thing.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(link).toBeFocused();
+  await dots(page).click();
+  await expect(box(page)).toBeHidden();
+  await dots(page).click();
+  await expect(box(page)).toBeVisible();
+  await page.mouse.click(8, 200);
+  await expect(box(page)).toBeHidden();
   await expect(letter(page)).toHaveValue(LETTER);
 });
 
-test("a sheet can be pulled down", async ({ page }) => {
+test("the box can be used and left with the keyboard", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "No hardware keyboard");
+  await arrive(page);
+  await dots(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(box(page).getByRole("button", { name: /^Turn sound/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(box(page)).toBeHidden();
+  await expect(dots(page)).toBeFocused();
+});
+
+test("privacy opens over the page, and Escape or a press beside it puts it away", async ({ page }) => {
   await write(page);
-  await page.getByRole("link", { name: "Privacy" }).click();
-  await page.waitForTimeout(SLIDE);
-  const pull = async (distance: number) => {
-    const box = (await sheet(page).boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + 12);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + 12 + distance, { steps: 8 });
-    await page.waitForTimeout(300);
-    await page.mouse.up();
-  };
-  await pull(20);
-  await page.waitForTimeout(SLIDE);
-  await expect(sheet(page)).toBeVisible();
-  await pull(160);
-  await expect(sheet(page)).toHaveCount(0);
+  await openPrivacy(page);
+  await expect(box(page)).toBeHidden();
+  await expect(popup(page)).toHaveCSS("animation-duration", "0.85s");
+  await expect(popup(page)).toHaveCSS("opacity", "1");
+  expect(new URL(page.url()).pathname).toBe("/en");
+  await page.keyboard.press("Escape");
+  await expect(popup(page)).toHaveCount(0);
+  await expect(dots(page)).toBeFocused();
+
+  await openPrivacy(page);
+  await page.waitForTimeout(A_MOMENT * 2);
+  const { x, y, width } = (await popup(page).boundingBox())!;
+  await page.mouse.click(x + width / 2, y + 12);
+  await page.waitForTimeout(A_MOMENT);
+  await expect(popup(page)).toBeVisible();
+  await page.mouse.click(x + width / 2, 5);
+  await expect(popup(page)).toHaveCount(0);
+  await expect(letter(page)).toHaveValue(LETTER);
+});
+
+test("with a keyboard up, the dots stay beside the button", async ({ page }) => {
+  await write(page);
+  await page.setViewportSize({ width: 390, height: 420 });
+  const more = (await dots(page).boundingBox())!;
+  const letGo = (await button(page, "Hold to let go").boundingBox())!;
+  expect(more.x + more.width).toBeLessThanOrEqual(letGo.x);
+  expect(more.y).toBeGreaterThan(letGo.y - 10);
+  await dots(page).click();
+  await expect(box(page)).toBeInViewport({ ratio: 1 });
+});
+
+test("writing again starts where letting go was", async ({ page }) => {
+  await write(page);
+  const before = (await button(page, "Hold to let go").boundingBox())!;
+  await release(page);
+  const next = button(page, "Write another letter");
+  await expect(next).toBeVisible({ timeout: 12_000 });
+  const after = (await next.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  expect(Math.abs(after.x + after.width / 2 - before.x - before.width / 2)).toBeLessThan(2);
 });
 
 test("privacy is a page of its own without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4173/en");
-  await page.getByRole("link", { name: "Privacy" }).click();
+  await dots(page).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What happens to your letter",
   );
@@ -369,7 +439,7 @@ test("in the middle of a letter a line stands where the pencil would cover words
 test("typing, deleting and replacing quickly leaves nothing over the words", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/en");
+  await arrive(page);
   await letter(page).focus();
   for (let i = 0; i < 4; i++) {
     await page.keyboard.type("abcd");
@@ -423,17 +493,15 @@ async function listen(page: Page) {
     );
 }
 
-test("sound comes with the first key, and the speaker turns it off", async ({ page }) => {
+test("sound comes with the first key, and can be turned off", async ({ page }) => {
   const counts = await listen(page);
-  await page.goto("/en");
-  const sound = button(page, "Sound");
-  await expect(sound).toBeVisible({ timeout: 20_000 });
+  await arrive(page);
   await expect.poll(async () => (await counts()).contexts, { timeout: 20_000 }).toBe(1);
   await page.waitForTimeout(2500);
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  // Wind and crickets are there, but nothing plays them yet.
+  expect((await counts()).sounds).toBeLessThan(5);
 
   await letter(page).press("a");
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
   // A busy computer takes a moment to make its sounds.
   await expect(async () => {
     const { sounds } = await counts();
@@ -441,29 +509,27 @@ test("sound comes with the first key, and the speaker turns it off", async ({ pa
     expect((await counts()).sounds).toBeGreaterThan(sounds);
   }).toPass({ timeout: 20_000 });
 
-  await sound.click();
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await dots(page).click();
+  await button(page, "Turn sound off").click();
+  await expect(button(page, "Turn sound on")).toBeVisible();
+  await dots(page).click();
   await page.waitForTimeout(2000);
   const before = await counts();
   await letter(page).pressSequentially("Quiet", { delay: 80 });
   await page.waitForTimeout(1000);
   expect(await counts()).toEqual(before);
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
 
-  await sound.click();
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await dots(page).click();
+  await button(page, "Turn sound on").click();
+  await expect(button(page, "Turn sound off")).toBeVisible();
   expect((await counts()).contexts).toBe(1);
 });
 
-test("a first press on the speaker turns the sound on, not off", async ({ page }) => {
+test("a first press on the dots starts the sound, and offers to turn it off", async ({ page }) => {
   await listen(page);
-  await page.goto("/en");
-  const sound = button(page, "Sound");
-  await expect(sound).toBeVisible({ timeout: 20_000 });
-  await sound.click();
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(1500);
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await arrive(page);
+  await dots(page).click();
+  await expect(button(page, "Turn sound off")).toBeVisible();
 });
 
 test("the page goes quiet while someone writes", async ({ page }) => {
@@ -478,10 +544,7 @@ test("an empty page asks something else after a while", async ({ page }) => {
   await page.clock.install();
   await page.goto("/en");
   await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
-  // A word and no word again: the opening is over, and the page is empty.
-  await letter(page).fill("x");
-  await letter(page).fill("");
-  await expect(page.locator("[data-opening]")).toHaveCount(0);
+  await pastOpening(page);
   await page.clock.fastForward(12_100);
   await page.clock.fastForward(1_500);
   await expect(page.getByText("Anything on your mind today?")).toBeVisible();
@@ -615,7 +678,7 @@ test("the words that leave sit where they were written", async ({ page }) => {
 
 test("the keyboard alone can finish the journey", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "No hardware keyboard");
-  await page.goto("/en");
+  await arrive(page);
   await expect(letter(page)).toBeFocused();
   await page.keyboard.type("Fictional");
   await page.keyboard.press("Tab");
@@ -681,6 +744,8 @@ test("moving between pages finds every file it asks for", async ({ page }) => {
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByRole("link", { name: "1323" })).toBeVisible();
   await page.getByRole("link", { name: "กลับไปหน้าเขียน" }).click();
+  await expect(page.locator(".page")).toBeVisible();
+  await pastOpening(page);
   await expect(page.getByLabel("เขียนตรงนี้")).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(missing).toEqual([]);
@@ -706,7 +771,7 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
       await page.goto(path);
       expect(await fits(), `${path} at ${width}`).toBe(true);
     }
-    await page.goto("/th");
+    await arrive(page, "/th");
     await page.getByLabel("เขียนตรงนี้").fill("ยาว".repeat(300) + "x".repeat(300));
     await button(page, "กดค้างไว้เพื่อปล่อยไป").click();
     expect(await fits(), `asking at ${width}`).toBe(true);
@@ -743,7 +808,7 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
       await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 15_000 });
       await expect(wordmark(page)).toHaveCSS("transform", "none");
       await expect(wordmark(page)).toHaveCSS("mask-image", "none");
-      await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+      await expect(dots(page)).toBeVisible();
       expect(errors).toEqual([]);
     });
 
@@ -759,8 +824,7 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
 
     test(`words can be read by ${name}`, async ({ page }) => {
       await arrive(page);
-      await page.getByRole("link", { name: "Privacy" }).click();
-      await expect(button(page, "Back to your letter")).toBeVisible();
+      await openPrivacy(page);
       const contrasts = await page.evaluate(() => {
         const context = document.createElement("canvas").getContext("2d")!;
         const light = (color: string) => {
@@ -779,9 +843,10 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
           [".letter-text", paper],
           [".invitation", paper],
           [".aside", paper],
-          [".quiet-links a", paper],
-          [".sheet-body", behind(".sheet")],
-          [".sheet-close", behind(".sheet-close")],
+          [".dots", paper],
+          [".popover a", behind(".popover")],
+          [".popup-body", behind(".popup")],
+          [".popup-close", behind(".popup-close")],
         ].map(([selector, background]) => {
           const { color } = getComputedStyle(document.querySelector(selector)!);
           const [low, high] = [light(color), light(background)].sort((a, b) => a - b);
@@ -793,12 +858,22 @@ for (const [name, hour] of [["day", 10], ["night", 21]] as const)
     });
   });
 
-test("writing during the opening ends it and keeps the words", async ({ page }) => {
+test("nothing can be written until the opening is over", async ({ page }, info) => {
   await page.goto("/en");
   await expect(page.locator("[data-opening=playing]")).toBeVisible();
-  await letter(page).pressSequentially("Fictional");
-  await expect(page.locator("[data-opening]")).toHaveCount(0);
-  await expect(wordmark(page)).toHaveCSS("mask-image", "none");
+  await expect(letter(page)).toBeHidden();
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width / 2, height * 0.3);
+  await page.keyboard.type("Fictional");
+  await page.waitForTimeout(1500);
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  expect(await page.locator("textarea").inputValue()).toBe("");
+
+  await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 15_000 });
+  await expect(letter(page)).toHaveValue("");
+  if (info.project.name === "phone") await letter(page).tap();
+  await expect(letter(page)).toBeFocused();
+  await page.keyboard.type("Fictional");
   await expect(letter(page)).toHaveValue("Fictional");
 });
 
@@ -810,6 +885,7 @@ test("nothing offers to skip, before or after letting go", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1500);
   await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await pastOpening(page);
   await letter(page).fill(LETTER);
   await release(page);
   await page.waitForTimeout(1500);
@@ -818,6 +894,7 @@ test("nothing offers to skip, before or after letting go", async ({ page }) => {
 
 test("the opening plays once, not again in the other language", async ({ page }) => {
   await arrive(page);
+  await dots(page).click();
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
@@ -863,6 +940,7 @@ test.describe("at night", () => {
 
   test("it stays dark in the other language", async ({ page }) => {
     await arrive(page);
+    await dots(page).click();
     await page.getByRole("link", { name: "ไทย" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "th");
     await expect(page.locator("html")).toHaveCSS("background-color", "rgb(38, 45, 74)");
