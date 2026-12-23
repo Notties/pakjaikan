@@ -72,8 +72,13 @@ lays out a hidden copy, measures it and removes it before the browser paints. Ne
 uncovered from left to right as the pencil passes. In the middle of a letter the pencil would hide the line below, so a
 thin line stands there instead. With reduced motion, or without a canvas, the browser's own caret stays.
 
-`effects/pencil-sound` makes the scratch of the pencil from noise. It is off until someone presses the speaker, and
-nothing remembers that they did.
+### Sound
+
+`effects/sound` has wind, birds by day, crickets by night, and soft chords far behind them. It also answers: a pencil
+scratches for each letter, notes climb while the button is held, and wings pass as the words leave. `parts` makes every
+sound from tones and noise, so nothing is downloaded, and `soundscape` plays them. Sound is on by default, but most
+browsers keep a page silent until someone touches it, so it fades in with the first touch or key. The speaker turns it off, and
+nothing remembers that: the next visit starts with sound again.
 
 ### A long letter
 
@@ -83,7 +88,7 @@ scrolls, and older lines fade towards the top. They come back when someone scrol
 ### Staying smooth
 
 - `src/lib/fonts` lists the fonts the first screen needs, and `document-head` asks for them along with the page. After
-  the opening, `effects/warm-up` gets the other fonts and the light of the lamp ready while nothing is happening.
+  the opening, `effects/warm-up` gets the other fonts, the light of the lamp and the sound ready while nothing is happening.
 - Flower heads, small lights, leaves and the grain of the paper are drawn once and used again and again.
 - The picture of the words is only as large as the words. It is read one frame after the letter has gone.
 

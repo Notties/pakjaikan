@@ -390,46 +390,80 @@ test("reduced motion keeps the browser's own caret", async ({ page }) => {
   await expect(letter(page)).not.toHaveCSS("caret-color", "rgba(0, 0, 0, 0)");
 });
 
-test("the writing sound is off until someone turns it on", async ({ page }) => {
+/** The test browser plays without a touch. Real ones mostly wait, so this one waits too. */
+async function listen(page: Page) {
   await page.addInitScript(() => {
     const counts = { contexts: 0, sounds: 0 };
     Object.assign(window, { counts });
-    const { AudioContext } = window;
+    // The browser's own answer is no use: looking at the page from a test counts as a touch.
+    let touched = false;
+    for (const touch of ["pointerdown", "keydown"])
+      window.addEventListener(touch, () => (touched = true), true);
+    const { AudioContext, AudioBufferSourceNode } = window;
     window.AudioContext = class extends AudioContext {
-      constructor() {
-        super();
+      constructor(options?: AudioContextOptions) {
+        super(options);
         counts.contexts++;
+        if (!touched) void this.suspend();
       }
-      createBufferSource() {
-        counts.sounds++;
-        return super.createBufferSource();
+      resume() {
+        return touched ? super.resume() : Promise.resolve();
+      }
+    };
+    window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+      constructor(context: BaseAudioContext, options?: AudioBufferSourceOptions) {
+        super(context, options);
+        if (context instanceof AudioContext) counts.sounds++;
       }
     };
   });
-  const counts = () =>
+  return () =>
     page.evaluate(
       () => (window as unknown as { counts: { contexts: number; sounds: number } }).counts,
     );
-  await arrive(page);
-  const sound = button(page, "Writing sound");
+}
+
+test("sound comes with the first key, and the speaker turns it off", async ({ page }) => {
+  const counts = await listen(page);
+  await page.goto("/en");
+  const sound = button(page, "Sound");
+  await expect(sound).toBeVisible({ timeout: 20_000 });
+  await expect.poll(async () => (await counts()).contexts, { timeout: 20_000 }).toBe(1);
+  await page.waitForTimeout(2500);
   await expect(sound).toHaveAttribute("aria-pressed", "false");
+
+  await letter(page).press("a");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  // A busy computer takes a moment to make its sounds.
+  await expect(async () => {
+    const { sounds } = await counts();
+    await letter(page).press("a");
+    expect((await counts()).sounds).toBeGreaterThan(sounds);
+  }).toPass({ timeout: 20_000 });
+
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(2000);
+  const before = await counts();
   await letter(page).pressSequentially("Quiet", { delay: 80 });
-  expect(await counts()).toEqual({ contexts: 0, sounds: 0 });
+  await page.waitForTimeout(1000);
+  expect(await counts()).toEqual(before);
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
 
   await sound.click();
   await expect(sound).toHaveAttribute("aria-pressed", "true");
-  const { sounds } = await counts();
-  // A busy computer takes a moment to start its sound.
-  await expect(async () => {
-    await letter(page).press("a");
-    expect((await counts()).sounds).toBeGreaterThan(sounds);
-  }).toPass({ timeout: 10_000 });
+  expect((await counts()).contexts).toBe(1);
+});
 
+test("a first press on the speaker turns the sound on, not off", async ({ page }) => {
+  await listen(page);
+  await page.goto("/en");
+  const sound = button(page, "Sound");
+  await expect(sound).toBeVisible({ timeout: 20_000 });
   await sound.click();
-  await expect(sound).toHaveAttribute("aria-pressed", "false");
-  const before = await counts();
-  await letter(page).pressSequentially("Quiet", { delay: 80 });
-  expect(await counts()).toEqual(before);
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(1500);
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the page goes quiet while someone writes", async ({ page }) => {

@@ -12,8 +12,8 @@ import {
   pictureLetter,
   writingHeight,
 } from "../effects/letter-picture";
-import { scratch } from "../effects/pencil-sound";
 import { getScene } from "../effects/scene/scene";
+import { sound } from "../effects/sound/sound";
 import { startWritingPencil, type WritingPencil } from "../effects/writing-pencil";
 import { insertedRange } from "../model/inserted-range";
 import {
@@ -160,6 +160,7 @@ export function Letter({ text, links, ready, onWrite }: Props) {
     const field = letter.current;
     if (!field) return;
     field.blur();
+    sound.release();
     release(
       pictureLetter(field, {
         width: window.innerWidth,
@@ -170,6 +171,7 @@ export function Letter({ text, links, ready, onWrite }: Props) {
 
   const hold = (amount: number) => {
     getScene()?.hold(amount);
+    sound.hold(amount);
     if (letter.current)
       letter.current.style.opacity = amount ? `${1 - amount * 0.3}` : "";
   };
@@ -220,7 +222,7 @@ export function Letter({ text, links, ready, onWrite }: Props) {
               added === value.length - content.length
             ) {
               typed.current = { from, to };
-              if (value.slice(from, to).trim()) scratch();
+              if (value.slice(from, to).trim()) sound.write();
             }
             setAsking(false);
             setContent(value);

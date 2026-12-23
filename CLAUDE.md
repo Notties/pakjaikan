@@ -14,7 +14,7 @@ It was called Unsent before; people see the new name, and the folder and the cod
 - Holding the button is the one grand moment: flowers open all along the ground and petals rise past the words. The owner picked this over birds and wind. The page is sparse again afterwards.
 - Motion is slow and never pops up. It stops with reduced motion and never delays writing.
 - A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.
-- The only sound is the scratch of the pencil. It is off until someone turns it on, and nothing remembers the choice.
+- Sound is nature with soft chords far behind it, birds by day and crickets by night, and it answers writing, holding and letting go. The owner picked it over piano and music box, and wants it on by default. Browsers allow it only from the first touch, so it fades in then. The speaker turns it off, and nothing remembers the choice.
 - Do not widen the scope without asking. The words always leave as birds, and the flowers above are the only other effect of letting go.
 
 ## Privacy, not negotiable
