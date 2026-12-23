@@ -1,4 +1,5 @@
 import { between, clamp } from "../math";
+import { type Mark, neverTheSame } from "./lead";
 import { hertz, type Instrument, type Parts } from "./parts";
 
 /** Eight slow chords in F. By night they sink to D flat. */
@@ -16,6 +17,8 @@ const NIGHT_SHIFT = -4;
 /** Seconds for one chord. */
 const LASTS = { day: 6, night: 6.9 };
 const LEVEL = 0.68;
+/** The pencil is quiet: wind and birds stay in front of it. */
+const LEAD = 0.34;
 /** Beats of wings that are heard as the letter goes. */
 const WINGS = 34;
 
@@ -52,6 +55,7 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
   const music = channel(1.25, 0.8);
   const touch = channel(0.7, 0.55);
   const far = channel(0.35, 0.8);
+  const paper = channel(1, 0.1);
 
   /* --- Wind and crickets -------------------------------------------------- */
 
@@ -201,6 +205,8 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
   let nextSong = context.currentTime + 2.5;
   let held = 0;
   let climbed = 0;
+  let hand = 0;
+  const next = neverTheSame();
 
   return {
     /** Everything comes and goes with this. */
@@ -229,31 +235,24 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
       night = value;
       insects.gain.setTargetAtTime(night ? 1.9 : 0, context.currentTime, 1.4);
     },
-    /** Two or three short strokes of lead, for one letter. */
-    write() {
+    /** Soft lead on paper, a hand that moves on, or a rubber. */
+    write(mark: Mark) {
+      const all = parts.lead[mark];
+      const press = between(0.7, 1.1);
+      // The hand moves along the line instead of jumping about.
+      hand = mark === "line" ? -0.3 : clamp(hand + between(-0.08, 0.11), -0.35, 0.35);
       const source = new AudioBufferSourceNode(context, {
-        buffer: noise,
-        loop: true,
-        playbackRate: between(0.8, 1.15),
+        buffer: all[next(mark, all.length)],
+        playbackRate: between(0.9, 1.12),
       });
-      const level = new GainNode(context, { gain: 0 });
       source
-        .connect(new BiquadFilterNode(context, { type: "bandpass", frequency: between(2100, 3000), Q: 0.7 }))
-        .connect(new BiquadFilterNode(context, { type: "lowpass", frequency: 4600 }))
-        .connect(level)
-        .connect(touch);
-      const strokes = pick([2, 2, 3]);
-      const start = context.currentTime;
-      let time = start;
-      for (let i = 0; i < strokes; i++) {
-        const length = between(0.05, 0.11);
-        level.gain.setValueAtTime(0, time);
-        level.gain.linearRampToValueAtTime(between(0.18, 0.32), time + length * 0.4);
-        level.gain.linearRampToValueAtTime(0, time + length);
-        time += length + between(0.015, 0.035);
-      }
-      source.start(start, between(0, 9));
-      source.stop(time);
+        .connect(new BiquadFilterNode(context, { type: "lowpass", frequency: between(1950, 2650), Q: 0 }))
+        // A lighter hand is a duller one too.
+        .connect(new BiquadFilterNode(context, { type: "highshelf", frequency: 2600, gain: (press - 1) * 12 }))
+        .connect(new GainNode(context, { gain: LEAD * press * (mark === "letter" ? 1 : 0.5) }))
+        .connect(new StereoPannerNode(context, { pan: hand }))
+        .connect(paper);
+      source.start();
     },
     /** Small notes climb as the flowers open. */
     hold(amount: number) {

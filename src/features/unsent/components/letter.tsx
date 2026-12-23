@@ -13,6 +13,7 @@ import {
   writingHeight,
 } from "../effects/letter-picture";
 import { getScene } from "../effects/scene/scene";
+import type { Mark } from "../effects/sound/lead";
 import { sound } from "../effects/sound/sound";
 import { startWritingPencil, type WritingPencil } from "../effects/writing-pencil";
 import { insertedRange } from "../model/inserted-range";
@@ -40,6 +41,10 @@ const PRIVATE_FIELD = {
   "data-lpignore": "true",
   "data-gramm": "false",
 } as const;
+
+/** All that the sound learns about what was typed. */
+const markOf = (typed: string): Mark =>
+  typed.trim() ? "letter" : typed.includes("\n") ? "line" : "space";
 
 /** Fades the ends of a long letter instead of cutting them. */
 function softenEdges(field: HTMLTextAreaElement) {
@@ -227,8 +232,9 @@ export function Letter({ text, links, ready, onWrite }: Props) {
               added === value.length - content.length
             ) {
               typed.current = { from, to };
-              if (value.slice(from, to).trim()) sound.write();
+              sound.write(markOf(value.slice(from, to)));
             }
+            if (value.length < content.length) sound.write("erase");
             setAsking(false);
             setContent(value);
             getScene()?.write();

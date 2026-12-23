@@ -1,10 +1,11 @@
 import { between, clamp } from "../math";
+import { makeLead } from "./lead";
+import { RATE } from "./rate";
 
 /**
  * Everything that sounds is made here from tones and noise, so nothing is
  * downloaded. It is made in small steps, between which the page can move.
  */
-export const RATE = 44_100;
 const STEP = 12_000;
 
 export const hertz = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12);
@@ -196,6 +197,7 @@ async function makeParts() {
   return {
     noise,
     room,
+    lead: await makeLead(),
     crickets: [makeCricket(3900), makeCricket(4350)] as const,
     piano: await makeInstrument(30, 78, piano),
     musicBox: await makeInstrument(58, 94, musicBox),

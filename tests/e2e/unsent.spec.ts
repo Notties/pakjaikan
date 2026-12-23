@@ -465,7 +465,7 @@ test("reduced motion keeps the browser's own caret", async ({ page }) => {
 /** The test browser plays without a touch. Real ones mostly wait, so this one waits too. */
 async function listen(page: Page) {
   await page.addInitScript(() => {
-    const counts = { contexts: 0, sounds: 0 };
+    const counts = { contexts: 0, sounds: 0, strokes: 0 };
     Object.assign(window, { counts });
     // The browser's own answer is no use: looking at the page from a test counts as a touch.
     let touched = false;
@@ -485,13 +485,17 @@ async function listen(page: Page) {
     window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
       constructor(context: BaseAudioContext, options?: AudioBufferSourceOptions) {
         super(context, options);
-        if (context instanceof AudioContext) counts.sounds++;
+        if (!(context instanceof AudioContext)) return;
+        counts.sounds++;
+        // Nothing else that is played is this short.
+        if ((options?.buffer?.duration ?? 9) < 0.7) counts.strokes++;
       }
     };
   });
   return () =>
     page.evaluate(
-      () => (window as unknown as { counts: { contexts: number; sounds: number } }).counts,
+      () =>
+        (window as unknown as { counts: Record<"contexts" | "sounds" | "strokes", number> }).counts,
     );
 }
 
@@ -525,6 +529,21 @@ test("sound comes with the first key, and can be turned off", async ({ page }) =
   await button(page, "Turn sound on").click();
   await expect(button(page, "Turn sound off")).toBeVisible();
   expect((await counts()).contexts).toBe(1);
+});
+
+test("letters, spaces, new lines and rubbing out are each heard once", async ({ page }) => {
+  const counts = await listen(page);
+  await arrive(page);
+  await expect(async () => {
+    await letter(page).press("a");
+    expect((await counts()).strokes).toBeGreaterThan(0);
+  }).toPass({ timeout: 20_000 });
+  for (const key of ["b", "Space", "Enter", "Backspace"]) {
+    await page.waitForTimeout(250);
+    const { strokes } = await counts();
+    await letter(page).press(key);
+    await expect.poll(async () => (await counts()).strokes).toBe(strokes + 1);
+  }
 });
 
 test("a first press on the dots starts the sound, and offers to turn it off", async ({ page }) => {

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { useSky } from "../sky";
-import { prepareSound, RATE } from "./parts";
+import type { Mark } from "./lead";
+import { prepareSound } from "./parts";
+import { RATE } from "./rate";
 import { createSoundscape } from "./soundscape";
 
 /** Seconds planned ahead, enough for a page that is busy for a moment. */
@@ -10,7 +12,7 @@ const PLANS_EVERY = 300;
 const COMES = 1.1;
 const GOES = 0.25;
 /** Seconds. Letters that arrive together share one scratch. */
-const APART = 0.07;
+const APART = 0.09;
 
 /** Whether it can be heard. In memory only, like everything else. */
 export const useSound = create<{ on: boolean }>()(() => ({ on: false }));
@@ -99,12 +101,12 @@ export function soundWithFirstTouch() {
 
 /** What the page does, answered only while the sound is on. */
 export const sound = {
-  /** One letter was written. It is not told which. */
-  write() {
+  /** Something was written or rubbed out. It is not told what. */
+  write(mark: Mark) {
     if (!isOn() || !scape || !context) return;
     if (context.currentTime - lastLetter < APART) return;
     lastLetter = context.currentTime;
-    scape.write();
+    scape.write(mark);
   },
   hold(amount: number) {
     if (isOn()) scape?.hold(amount);
