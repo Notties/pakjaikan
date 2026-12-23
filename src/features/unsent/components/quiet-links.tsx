@@ -5,6 +5,20 @@ import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
 import { SoundButton } from "./sound-button";
 
+/** Drawn like the speaker: one thin line, a little uneven. */
+const GLOBE = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12.1 4.2c4.4.1 7.8 3.5 7.7 7.9-.1 4.3-3.5 7.7-7.9 7.6-4.3-.1-7.7-3.5-7.6-7.8.1-4.3 3.5-7.7 7.8-7.7Z" />
+    <path d="M12.1 4.3c-2.3 2-3.4 4.7-3.3 7.8.1 3 1.2 5.6 3.2 7.5 2.2-2 3.3-4.6 3.3-7.6 0-3.1-1.1-5.7-3.2-7.7ZM4.5 11.9c5 .2 10 .2 15.1 0" />
+  </svg>
+);
+const LOCK = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6.3 10.8c3.8-.2 7.6-.2 11.5 0 .3 2.8.3 5.5-.1 8.2-3.8.2-7.5.2-11.3 0-.3-2.7-.3-5.5-.1-8.2Z" />
+    <path d="M8.5 10.6c-.3-3.7.8-6 3.6-6.1 2.7 0 3.8 2.3 3.5 6.1M12 14v2.1" />
+  </svg>
+);
+
 interface Props {
   lang: Lang;
   text: Dictionary["more"];
@@ -67,7 +81,7 @@ export function QuietLinks({ lang, text, onPrivacy }: Props) {
       </Link>
       <div id={boxId} className="popover" data-open={open || undefined}>
         <SoundButton text={text.sound} />
-        <LanguageLink lang={lang} />
+        <LanguageLink lang={lang} icon={GLOBE} />
         <Link
           href={privacy}
           prefetch={false}
@@ -79,6 +93,7 @@ export function QuietLinks({ lang, text, onPrivacy }: Props) {
             onPrivacy();
           }}
         >
+          {LOCK}
           {text.privacy}
         </Link>
       </div>

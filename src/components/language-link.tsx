@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { LANGS, type Lang } from "@/i18n";
 import type { Path } from "@/lib/site";
 
@@ -8,9 +9,11 @@ const NAMES: Record<Lang, string> = { th: "ไทย", en: "English" };
 export function LanguageLink({
   lang,
   path = "",
+  icon,
 }: {
   lang: Lang;
   path?: Path;
+  icon?: ReactNode;
 }) {
   return LANGS.filter((option) => option !== lang).map((option) => (
     <Link
@@ -21,6 +24,7 @@ export function LanguageLink({
       scroll={false}
       replace
     >
+      {icon}
       {NAMES[option]}
     </Link>
   ));

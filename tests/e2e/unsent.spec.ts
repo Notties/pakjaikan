@@ -25,7 +25,7 @@ const MARKERS = ["Fictional", "สมมติ"];
 /** Longer than the pause that tells a second press from a double click. */
 const A_MOMENT = 600;
 
-const letter = (page: Page) => page.getByLabel("Your letter");
+const letter = (page: Page) => page.getByLabel("Your letter", { exact: true });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const closing = (page: Page) =>
@@ -260,8 +260,10 @@ test("three dots open a small box right above them", async ({ page }) => {
     box(page).getByRole("button", { name: /^Turn sound/ }),
     box(page).getByRole("link", { name: "ไทย" }),
     box(page).getByRole("link", { name: "Privacy" }),
-  ])
+  ]) {
     expect((await thing.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(thing.locator("svg")).toBeVisible();
+  }
 
   await dots(page).click();
   await expect(box(page)).toBeHidden();
