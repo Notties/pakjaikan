@@ -60,6 +60,9 @@ async function release(page: Page) {
   await button(page, "Press again to let go").click();
 }
 
+/** A letter goes after five seconds. Slow computers count them more slowly. */
+const A_HOLD = 12_000;
+
 async function pressDown(page: Page) {
   const box = (await button(page, "Hold to let go").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -368,7 +371,7 @@ test("holding the button lets go, and lifting early does not", async ({ page }) 
   await expect(letter(page)).toHaveCSS("opacity", "1");
 
   await pressDown(page);
-  await expect(letter(page)).toHaveCount(0);
+  await expect(letter(page)).toHaveCount(0, { timeout: A_HOLD });
   await page.mouse.up();
   await expect(closing(page)).toBeVisible({ timeout: 12_000 });
 });
@@ -385,6 +388,23 @@ test("flowers open while the button is held, and close when it is lifted", async
   await page.mouse.up();
   await expect(letter(page)).toHaveValue(LETTER);
   await expect.poll(() => inkOnScene(page)).toBeLessThan(before * 1.03);
+});
+
+test("the grass spreads to the edges while the button is held, and is gone afterwards", async ({
+  page,
+}) => {
+  await write(page);
+  await page.waitForTimeout(A_MOMENT);
+  /** The last rows of the page, far from the bench. */
+  const edge = () => inkOnScene(page, 0.96);
+  expect(await edge()).toBe(0);
+  await pressDown(page);
+  const started = Date.now();
+  await expect.poll(edge, { intervals: [100], timeout: A_HOLD }).toBeGreaterThan(2000);
+  await expect(letter(page)).toHaveCount(0, { timeout: A_HOLD });
+  expect(Date.now() - started).toBeGreaterThan(4500);
+  await page.mouse.up();
+  await expect.poll(edge, { timeout: 12_000 }).toBe(0);
 });
 
 /** What stands in for the caret, and where its point or its line is. */
@@ -413,7 +433,7 @@ test("water colour spreads behind the button, and nothing of it stays", async ({
 
   await button(page, "Hold to let go").hover();
   await page.mouse.down();
-  await expect(letter(page)).toHaveCount(0);
+  await expect(letter(page)).toHaveCount(0, { timeout: A_HOLD });
   await page.mouse.up();
   await expect(page.locator(".left-behind")).toHaveCount(0);
 });

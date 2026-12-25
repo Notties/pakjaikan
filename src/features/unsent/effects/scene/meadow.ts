@@ -1,16 +1,17 @@
 import { clamp, mix, smooth, span } from "../math";
 import { drawPetal, flowerPicture, PLANTED } from "./garden";
+import { arrivesAt, createGrass } from "./grass";
 import { type Life, TURN } from "./life";
 import { drawLight } from "./night";
 import { newSheet, type Point, steady } from "./pencil";
 import { draw } from "./pictures";
-import { fromBench, groundAt, isBlocked, nearness, WIDTH } from "./place";
+import { fromBench, groundAt, isBlocked, nearness } from "./place";
 import { windAt } from "./wind";
 
 /** Seconds until every flower and petal has gone after the letter. */
 const LEAVES = 5.2;
-/** Seconds the flowers take to open when a tap let the letter go. */
-const CATCHES_UP = 1.2;
+/** Seconds the meadow takes to open when a tap let the letter go. */
+const CATCHES_UP = 1.8;
 const MOST = 360;
 /** The rows of the drawing that they grow in. */
 const FAR = 418;
@@ -73,7 +74,8 @@ interface Grown {
 }
 
 /** Works out where they grow on a page of this size, those in front last. */
-function plant({ left, scale, width }: View): Grown[] {
+function plant(view: View): Grown[] {
+  const { left, scale, width } = view;
   const from = -left / scale - 20;
   const across = width / scale + 40;
   const many = Math.min(MOST, Math.round(across / EACH));
@@ -82,12 +84,12 @@ function plant({ left, scale, width }: View): Grown[] {
       const x = from + place * across;
       const spot = groundAt(x, py);
       const { out } = fromBench(spot);
-      const far = Math.abs(x - WIDTH / 2) / Math.max(WIDTH / 2, across / 2);
       return {
         x, y: py, kind,
         foot: footOf.get(kind)!,
         size: 0.85 + b * 0.55,
-        comes: far * 0.5 + a * 0.22,
+        // Once the grass is there.
+        comes: Math.min(0.74, 0.1 + arrivesAt(view, x, py) + a * 0.24),
         behind: x < 330 ? nearness(spot) < 1.6 : out < 0.5,
         near: nearness(spot),
         hidden: isBlocked(spot),
@@ -106,11 +108,12 @@ function drawGlow() {
 }
 
 /**
- * Flowers open over the ground as the button is held, from the bench out to
- * both sides, and their petals rise past the words. They close again when it
- * is lifted early, and leave with the letter when it goes.
+ * The grass spreads from the bench over the page as the button is held.
+ * Flowers open in it and their petals rise past the words. It all draws back
+ * when the button is lifted early, and leaves with the letter when it goes.
  */
 export function createMeadow() {
+  const grass = createGrass();
   let glow: HTMLCanvasElement | null = null;
   let open = 0;
   /** Runs a little faster the longer the button is held. */
@@ -119,6 +122,9 @@ export function createMeadow() {
   let gone: number | null = null;
   let field: Grown[] = [];
   let planted = "";
+
+  /** How much there is to see, from 0 to 1. */
+  const showing = () => open * (1 - smooth(span(gone ?? 0, 1.4, 4.2)));
 
   return {
     get any() {
@@ -141,6 +147,11 @@ export function createMeadow() {
       }
       time += dt * (0.55 + open * 1.15);
     },
+    ready: grass.ready,
+    /** Under everything else, in the units of the drawing. */
+    drawGrass(ctx: CanvasRenderingContext2D, view: View, { wind }: Life, night: boolean) {
+      grass.draw(ctx, view, wind, time, night, showing());
+    },
     /** In the units of the drawing: those behind the bench, or those in front of it. */
     drawFlowers(
       ctx: CanvasRenderingContext2D,
@@ -149,7 +160,7 @@ export function createMeadow() {
       night: boolean,
       wanted: (flower: Grown) => boolean,
     ) {
-      const shows = open * (1 - smooth(span(gone ?? 0, 1.4, 4.2)));
+      const shows = showing();
       if (shows <= 0) return;
       const key = [view.left, view.scale, view.width].join();
       if (key !== planted) {

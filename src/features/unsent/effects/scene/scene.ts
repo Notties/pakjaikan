@@ -51,6 +51,8 @@ export interface Scene {
   flick: () => void;
   /** How far the button has been held, from 0 to 1. */
   hold: (amount: number) => void;
+  /** There is something to let go, so what a hold shows can be got ready. */
+  expectHold: () => void;
   /** How far down the page the words reach. What they cover steps back. */
   setWords: (bottom: number | null) => void;
   /** One friend rests on the other once the letter has gone. */
@@ -142,6 +144,7 @@ export function startScene(
     const seen = grown(life, 3.15, 1.25);
     const catNearness = nearness(night ? CAT_HOME : life.cat);
 
+    meadow.drawGrass(ctx, view, life, night);
     faded(night ? life.lamp : grown(life, 3.2, 1.9), () => draw(ctx, night ? "ground-n" : "gd0"));
     meadow.drawFlowers(ctx, view, life, night, ({ behind }) => behind);
     faded(seen, () => {
@@ -476,6 +479,9 @@ export function startScene(
     },
     hold(amount) {
       held = amount;
+    },
+    expectHold() {
+      if (!still && hasRoom()) meadow.ready(view, night);
     },
     setWords(bottom) {
       if (words === bottom) return;

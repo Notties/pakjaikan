@@ -55,7 +55,7 @@ once and stays still.
 - `place` is the map: where things stand, what is in the way, and `at`, which turns a place into a point of the drawing.
 - `life` is everyone in it: `cat`, `butterfly`, `guest` (a bird that visits), `pair`, `garden` and `wind`. They choose
   what to do next by chance, so no visit is like another. `cat.test` lets the cat live for an hour.
-- `pictures` loads the drawings and draws them. `birds` is the release, `meadow` the flowers that come with it, and
+- `pictures` loads the drawings and draws them. `birds` is the release, `meadow` and `grass` what grows before it, and
   `doodles` what a touch on the empty paper leaves.
 
 Touch the cat, the friends, the tree, the bird or the empty paper and something small happens.
@@ -125,10 +125,11 @@ scrolls, and older lines fade towards the top. They come back when someone scrol
 
 ### Letting go
 
-Holding the button for 2.6 seconds lets the letter go. `effects/water-colour` spreads a pale green and blue wash behind
-it from under the finger, and lifting early draws it back. Flowers open along the ground meanwhile and their petals rise
-past the words; by night some of them are small lights. Lifting early closes them again. After a tap or a key they open
-as the letter leaves.
+Holding the button for five seconds lets the letter go. `effects/water-colour` spreads a pale green and blue wash behind
+it from under the finger. Meanwhile the grass spreads from the bench to the edges of the page: `scene/grass` lays pale
+colour first and then tufts, `scene/meadow` opens flowers in it, and their petals rise past the words. By night some of
+them are small lights. Tufts stay away from the button and its words. Lifting early draws it all back, and it leaves
+with the letter. After a tap or a key it spreads as the letter leaves.
 
 When a letter is released, `letter-picture` draws the words that are on screen onto a canvas, and the text is
 cleared from state in the same step. The scene receives that picture, never the text. It reads where there is ink,

@@ -3,15 +3,16 @@ import { PencilLine } from "@/components/pencil-line";
 import type { Dictionary } from "@/i18n/dictionary";
 import { clamp } from "../effects/math";
 import { prefersReducedMotion } from "../effects/motion";
+import { getScene } from "../effects/scene/scene";
 import { useSky } from "../effects/sky";
 import { createWaterColour, SPILL, type WaterColour } from "../effects/water-colour";
 
 /** Seconds to hold before the letter goes, and to settle back after lifting. */
-const HOLD = 2.6;
-const SETTLE = 0.9;
+const HOLD = 5;
+const SETTLE = 1.4;
 /** Milliseconds. A shorter press is a tap, which asks instead. */
 const TAP = 320;
-/** After the first letter, before the colour is got ready. */
+/** After the first letter, before what a hold shows is got ready. */
 const SETTLES = 400;
 /** A second tap sooner than this is a double tap, not an answer. */
 const DOUBLE_TAP = 450;
@@ -100,7 +101,10 @@ export function LetGoButton({
   };
   useEffect(() => {
     if (disabled) return;
-    const timer = setTimeout(getColour, SETTLES);
+    const timer = setTimeout(() => {
+      getColour();
+      getScene()?.expectHold();
+    }, SETTLES);
     return () => clearTimeout(timer);
   }, [disabled]);
 
@@ -119,7 +123,8 @@ export function LetGoButton({
   const run = () => {
     const state = hold.current;
     const beat = (now: number) => {
-      const dt = clamp((now - state.last) / 1000, 0, 0.05);
+      // Slow phones draw fewer frames, but the hold takes as long for everyone.
+      const dt = clamp((now - state.last) / 1000, 0, 0.25);
       state.last = now;
       state.amount = clamp(state.amount + (state.down ? dt / HOLD : -dt / SETTLE));
       getColour()?.paint(state.amount, useSky.getState().night);
