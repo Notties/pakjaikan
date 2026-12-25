@@ -1,6 +1,7 @@
 import type { LetterPicture } from "../../model/unsent.store";
 import { clamp, ramp, smooth } from "../math";
 import { GRAPHITE } from "./pencil";
+import { drawWings } from "./pictures";
 
 /** Seconds until the last bird has gone. */
 export const LIFE = 6.6;
@@ -91,7 +92,7 @@ function drawWords(
 }
 
 /** Two strokes for the wings. `up` is where they beat, and the tips follow. */
-export function drawBird(
+function drawStrokes(
   ctx: CanvasRenderingContext2D,
   size: number,
   open: number,
@@ -180,7 +181,16 @@ function startFlight(picture: LetterPicture, night: boolean) {
       ctx.translate(here.x, here.y + up * size * 0.16);
       ctx.rotate(bank + (c - 0.5) * 1.5 * (1 - open));
       ctx.lineWidth = 1.05 + near * 0.5;
-      drawBird(ctx, size, open, up, Math.sin(beat - 0.75) * effort);
+      // A stroke of a word at first, which fills out into a bird.
+      const { globalAlpha } = ctx;
+      const full = ramp(since, 0.35, 1);
+      ctx.globalAlpha = globalAlpha * (1 - full);
+      if (full < 1) drawStrokes(ctx, size, open, up, Math.sin(beat - 0.75) * effort);
+      ctx.globalAlpha = globalAlpha * full;
+      const flip = at(age + 0.02).x > here.x;
+      const scale = (0.1 + 0.26 * open) * near;
+      ctx.scale(flip ? -scale : scale, scale);
+      if (full > 0) drawWings(ctx, beat / 2.4, night);
       ctx.restore();
     }
     ctx.globalAlpha = 1;

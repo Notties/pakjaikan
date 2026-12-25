@@ -2,7 +2,6 @@ import { locate } from "./letter-picture";
 import { clamp } from "./math";
 import { prefersReducedMotion } from "./motion";
 import { createPencil, GRAPHITE, newSheet, showPaper } from "./scene/pencil";
-import { getScene } from "./scene/scene";
 import { useSky } from "./sky";
 
 /** Milliseconds it takes to write one letter. */
@@ -34,7 +33,7 @@ interface Fresh {
 
 function drawPencil(night: boolean) {
   const { canvas, ctx } = newSheet(SHEET, SHEET, 2);
-  const pencil = createPencil(ctx, { night, light: null });
+  const pencil = createPencil(ctx, night);
   const box = (left: number, right: number, color: string) =>
     pencil.shape(
       [[left, -5], [left, -5], [right, -5], [right, -5], [right, 5], [right, 5], [left, 5], [left, 5]],
@@ -240,7 +239,6 @@ export function startWritingPencil(
       const pace = shows === "pencil" ? 1 - Math.exp(-dt * (box ? 24 : 13)) : 1;
       point.x += (x - point.x) * pace;
       point.y += (y - point.y) * pace;
-      if (box) getScene()?.write(point.x);
       pencil.style.transform = `translate(${point.x}px, ${point.y}px)`;
     }
     if (caret && next === "line") {

@@ -3,10 +3,11 @@
 A quiet place to write a letter you won't send, then let it go. Thai and English.
 It was called Unsent at first and นั่งพักก่อน / Sit a While after that, and the folder and the code still say so.
 
-It is one page with two friends and a cat on a bench, drawn in pencil. By day it is white paper with a tree and soft
-sun. At night, by the clock of the device, it is dark blue, a street lamp stands where the tree was, and the cat is
-asleep. An empty letter is open when you arrive, with a small pencil waiting beside it that writes along with you. The friends lean closer while you write. Hold
-the button to colour it in, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
+It is one page with two friends on a bench and a cat beside them, drawn in pencil and seen from above at an angle. By
+day it is white paper with a tree, and the cat wanders about, chases a butterfly and naps. At night, by the clock of the
+device, it is dark blue, a street lamp stands where the tree was, and the cat is asleep. An empty letter is open when
+you arrive, with a small pencil waiting beside it that writes along with you. She rests her head on his shoulder while
+you write. Hold the button to colour it in, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
 first.
 
 ## Run it
@@ -22,7 +23,7 @@ bun run dev        # http://localhost:3000
 | --- | --- |
 | `bun run build` | Builds the site |
 | `bun run start` | Serves the build on http://localhost:3000 |
-| `bun run test` | Unit tests for the letter's state |
+| `bun run test` | Unit tests for the letter's state, the sound of the pencil and the cat |
 | `bun run test:e2e` | Browser tests against the build, so build first. |
 | `bun run lint`, `bun run typecheck` | Static checks |
 
@@ -45,27 +46,50 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 
 ### The scene
 
-`effects/scene` draws on one canvas behind the page. `pencil` has the lines and the grain of the paper, `friends` and
-`cat` who is there, `garden` the tree, the lamp and the flowers, `leaves` the leaf that falls now and then, `birds`
-the release, and `meadow` the flowers that come with it. `scene` runs the clock: 20 to 30 drawings a second at rest, more only while something moves. The layout
-decides where the bench goes, and leaves it out when a phone's keyboard needs the room. The tree fades when words reach
-it. With reduced motion the scene is drawn once and stays still.
+A small patch of ground seen from above at an angle, with two friends on a bench, a tree or a street lamp, flowers and
+a cat. `effects/scene/scene` draws it on one canvas behind the page and runs the clock: about 30 drawings a second at
+rest, all of them while something moves far. The layout decides where the bench goes, and leaves it out when a phone's
+keyboard needs the room. The tree and the lamp step back when words reach them. With reduced motion the scene is drawn
+once and stays still.
 
-Touch the cat, a friend or the empty paper and something small happens. `visitors` and `doodles` draw it.
+- `place` is the map: where things stand, what is in the way, and `at`, which turns a place into a point of the drawing.
+- `life` is everyone in it: `cat`, `butterfly`, `guest` (a bird that visits), `pair`, `garden` and `wind`. They choose
+  what to do next by chance, so no visit is like another. `cat.test` lets the cat live for an hour.
+- `pictures` loads the drawings and draws them. `birds` is the release, `meadow` the flowers that come with it, and
+  `doodles` what a touch on the empty paper leaves.
+
+Touch the cat, the friends, the tree, the bird or the empty paper and something small happens.
+
+### The drawings
+
+They are made in `art/scene` and packed into the sheets in `effects/scene/pictures`, which the site serves itself.
+`scene.glsl` has the shapes, the light and the pencil lines, and `drawings.json` lists every drawing with its pose.
+To change one, with a real graphics card and Python with Pillow:
+
+```sh
+cd art/scene
+node render.mjs    # draws everything into out/, which is not committed
+python pack.py     # makes the sheets and frames.json
+```
+
+The page loads only what the hour needs, first what the opening shows and then the rest while it plays. By day that is
+about 0.8 MB and then 1.2 MB, by night 0.3 MB and then 0.2 MB. The close pictures of the opening are let go after it.
 
 ### Day and night
 
 `effects/sky` looks at the clock of the device, never at where someone is. The lamp is lit from 18:30 to 05:30. A
 script in the head sets `data-night` before the first paint, `night-watch` keeps it right, and `globals.css` has the
-colours. By day the sun moves from left to right: `daylight` is its glow, on two tiny canvases that the browser
-stretches, and `shadow` lays the outline of everything on the ground. `night` has the lamplight and the stars.
+colours. When it turns, the other drawings are loaded and one picture fades into the other. By night the cat sleeps, and
+`night` has the lamplight, the stars and the fireflies.
 
 ### The opening
 
-`effects/scene/opening` starts close to the cat, steps back, and lets birds become the name. `use-opening` plays it
-once each time the site is loaded, because nothing is remembered. Nothing can be written or pressed until it is over,
-because the owner asked for that, and there is no skip button for the same reason. If the scripts never come, the page
-shows itself after fifteen seconds. Turning the phone or changing the window ends it. It does not play with reduced motion, or without room for the bench.
+`effects/scene/opening` starts close to the cat, with a butterfly by day or a firefly by night on its nose. It sneezes,
+the view steps back, and birds fly in and become the name. `use-opening` plays it once each time the site is loaded,
+because nothing is remembered. Nothing can be written or pressed until it is over, because the owner asked for that, and
+there is no skip button for the same reason. It waits up to six seconds for its drawings, and without them the page just
+opens. If the scripts never come, the page shows itself after fifteen seconds. Turning the phone or changing the window
+ends it. It does not play with reduced motion, or without room for the bench.
 
 ### The pencil
 
@@ -93,8 +117,9 @@ scrolls, and older lines fade towards the top. They come back when someone scrol
 ### Staying smooth
 
 - `src/lib/fonts` lists the fonts the first screen needs, and `document-head` asks for them along with the page. After
-  the opening, `effects/warm-up` gets the other fonts, the light of the lamp and the sound ready while nothing is happening.
-- Flower heads, small lights, leaves and the grain of the paper are drawn once and used again and again.
+  the opening, `effects/warm-up` gets the other fonts and the sound ready while nothing is happening.
+- Everything in the scene is a finished drawing that is only moved, faded and layered. Each sheet goes to the graphics
+  card before anything on it is needed.
 - The picture of the words is only as large as the words. It is read one frame after the letter has gone.
 
 ### Letting go

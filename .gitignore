@@ -44,3 +44,7 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# drawings of the scene before they are packed, see art/scene
+/art/scene/out/
+__pycache__/

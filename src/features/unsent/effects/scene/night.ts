@@ -1,139 +1,72 @@
-import { clamp, mix, smooth } from "../math";
-import { LAMP } from "./garden";
-import { newSheet, steady, TURN } from "./pencil";
-import { drawButterfly } from "./visitors";
+import { smooth, span } from "../math";
+import { type Life, TURN } from "./life";
+import { steady } from "./pencil";
+import { at, BULB } from "./place";
 
-/** Where the light of the lamp reaches, in the units of the friends. */
-const REACH = { x: -210, y: -250, width: 560, height: 490 };
-const [LAMP_X, LAMP_Y] = LAMP;
+/** Seconds a z rises, and between two of them. */
+const Z_LASTS = 4.2;
+const Z_EVERY = 2.4;
+const HEAD = at(1.62, 0.44, 1.1);
 
-const bell = (away: number, wide: number) => Math.exp((-away * away) / (2 * wide * wide));
-
-let lamplight: HTMLCanvasElement | null = null;
-
-/**
- * Worked out once: a small halo, a wide soft fall of light, and a pool on the
- * ground under the bench.
- */
-export function drawLamplight() {
-  if (lamplight) return lamplight;
-  const coarse = 2;
-  const { canvas, ctx } = newSheet(REACH.width / coarse, REACH.height / coarse, 1);
-  const { width, height } = canvas;
-  const image = ctx.createImageData(width, height);
-  for (let row = 0; row < height; row++)
-    for (let column = 0; column < width; column++) {
-      const x = column * coarse + REACH.x - LAMP_X;
-      const y = row * coarse + REACH.y - LAMP_Y;
-      const away = Math.hypot(x, y);
-      const halo = 0.4 * bell(away, 13) + 0.13 * bell(away, 34) + 0.035 * bell(away, 80);
-      const below = clamp((y + 10) / 60) * (1 - smooth(clamp((y - 190) / 60)));
-      const angle = Math.atan2(x - Math.max(0, y) * 0.24, Math.max(1, y + 38));
-      const falling = 0.13 * smooth(clamp(below)) * bell(angle, 0.44);
-      const pool = 0.24 * bell((x - 72) / 135, 0.62) * bell((y - 226) / 11, 1);
-      const edge =
-        smooth(clamp((Math.min(column, width - 1 - column) * coarse) / 50)) *
-        smooth(clamp((Math.min(row, height - 1 - row) * coarse) / 40));
-      const near = clamp(1 - away / 90);
-      const i = (row * width + column) * 4;
-      image.data[i] = 255;
-      image.data[i + 1] = mix(204, 226, near);
-      image.data[i + 2] = mix(128, 170, near);
-      // A little noise hides the steps between such dark colours.
-      image.data[i + 3] =
-        (halo + falling + pool) * edge * 255 + (Math.random() - 0.5) * 2.2;
-    }
-  ctx.putImageData(image, 0, 0);
-  return (lamplight = canvas);
-}
-
-export interface NightView {
-  /** Where 0, 0 of the drawing is on the page, and its scale. */
-  x: number;
-  y: number;
-  scale: number;
-  width: number;
-  height: number;
-}
-
-/**
- * Lets everything drawn so far sink into the dark, less so near the lamp, and
- * then lights the lamp. `lit` is how far it is on, and `alpha` how clearly the
- * lamp itself shows. `time` is null when nothing should move.
- */
-export function drawLampLit(
+/** A round light without an edge. */
+export function drawLight(
   ctx: CanvasRenderingContext2D,
-  { x, y, scale, width, height }: NightView,
-  { lit, alpha, time }: { lit: number; alpha: number; time: number | null },
+  x: number,
+  y: number,
+  size: number,
+  strength: number,
+  color = "255 226 160",
 ) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = "source-atop";
-  const heart = [LAMP_X + 30, LAMP_Y + 70] as const;
-  const dark = ctx.createRadialGradient(...heart, 20, ...heart, 330);
-  // Almost black, so everything darkens by the same share and lines stay clear.
-  for (const [at, depth] of [[0, 0.02], [0.35, 0.07], [0.7, 0.2], [1, 0.34]])
-    dark.addColorStop(at, `rgb(9 11 34 / ${mix(0.34, depth, lit).toFixed(3)})`);
-  ctx.fillStyle = dark;
-  ctx.fillRect(-x / scale, -y / scale, width / scale, height / scale);
+  const light = ctx.createRadialGradient(x, y, 0, x, y, size);
+  for (const [at, share] of [[0, 1], [0.35, 0.38], [0.7, 0.09], [1, 0]])
+    light.addColorStop(at, `rgb(${color} / ${strength * share})`);
+  ctx.fillStyle = light;
+  ctx.fillRect(x - size, y - size, size * 2, size * 2);
+}
 
-  if (lit > 0) {
-    const hum = time === null ? 1 : 0.97 + 0.03 * Math.sin(time * 1.3) * Math.sin(time * 0.7);
-    ctx.globalCompositeOperation = "destination-over";
-    ctx.globalAlpha = lit * alpha * hum;
-    ctx.drawImage(drawLamplight(), REACH.x, REACH.y, REACH.width, REACH.height);
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = lit * alpha;
-    const bulb = ctx.createRadialGradient(LAMP_X, LAMP_Y + 2, 1, LAMP_X, LAMP_Y + 2, 17);
-    bulb.addColorStop(0, "rgb(255 246 216 / 0.95)");
-    bulb.addColorStop(0.35, "rgb(255 232 176 / 0.5)");
-    bulb.addColorStop(1, "rgb(255 220 150 / 0)");
-    ctx.fillStyle = bulb;
+/** The light around the bulb, and two moths that like it. */
+export function drawLamplight(ctx: CanvasRenderingContext2D, { time, lamp, opening }: Life) {
+  if (lamp <= 0) return;
+  const [x, y] = BULB;
+  const strength = (0.94 + 0.06 * Math.sin(time * 0.9)) * lamp;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  drawLight(ctx, x, y, 210, 0.3 * strength);
+  drawLight(ctx, x, y + 3, 34, 0.75 * strength, "255 240 200");
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha *= opening === null ? 1 : span(opening, 6, 7.5);
+  ctx.fillStyle = "rgb(246 238 220 / 0.85)";
+  for (const i of [0, 1]) {
+    const round = time * (0.55 + 0.17 * i) + i * 2.4;
+    const mothX = x + Math.cos(round) * (34 + 12 * Math.sin(round * 0.7)) + i * 8;
+    const mothY = y + 16 + Math.sin(round * 1.35) * 17;
+    const wing = 2.6 * Math.abs(Math.sin(time * 15 + i)) + 0.5;
     ctx.beginPath();
-    ctx.ellipse(LAMP_X, LAMP_Y + 2, 17, 14, 0, 0, TURN);
+    ctx.ellipse(mothX - 1.8, mothY, wing, 1.7, -0.5, 0, TURN);
+    ctx.ellipse(mothX + 1.8, mothY, wing, 1.7, 0.5, 0, TURN);
     ctx.fill();
   }
   ctx.restore();
 }
 
-/** A small moth goes round the lamp. In the units of the friends. */
-export function drawMoth(ctx: CanvasRenderingContext2D, time: number, alpha: number) {
-  const round = time * 1.1;
-  drawButterfly(ctx, {
-    x: LAMP_X + Math.sin(round) * 17 + Math.sin(round * 2.7) * 4,
-    y: LAMP_Y + 10 + Math.cos(round * 1.3) * 9,
-    size: 0.6,
-    beat: time * 11,
-    turn: Math.sin(round) * 0.5,
-    alpha: alpha * 0.85,
-  });
-}
-
-/** Two small z rise from the cat, one after the other. */
-export function drawSleep(ctx: CanvasRenderingContext2D, time: number, alpha: number) {
+/** A small z rises from the sleeping cat, and then another. */
+export function drawSleep(ctx: CanvasRenderingContext2D, time: number) {
   ctx.save();
-  ctx.lineCap = ctx.lineJoin = "round";
-  ctx.strokeStyle = "#d5d8ec";
-  ctx.lineWidth = 1.25;
-  for (const i of [0, 1]) {
-    const risen = ((time + i * 2.6) % 5.2) / 5.2;
-    const size = 2.6 + risen * 2.6;
-    const x = 262 + risen * 15 + Math.sin(risen * 5 + i) * 2.5;
-    const y = 140 - risen * 31;
-    ctx.globalAlpha = alpha * 0.75 * Math.sin(Math.PI * Math.min(1, risen * 1.05));
-    ctx.beginPath();
-    ctx.moveTo(x - size, y - size);
-    ctx.lineTo(x + size, y - size);
-    ctx.lineTo(x - size, y + size);
-    ctx.lineTo(x + size, y + size);
-    ctx.stroke();
+  ctx.font = "italic 15px Mali";
+  ctx.fillStyle = "#d9d8ea";
+  const { globalAlpha } = ctx;
+  for (let since = time % Z_EVERY; since < Z_LASTS && since < time; since += Z_EVERY) {
+    ctx.save();
+    ctx.globalAlpha = globalAlpha * 0.85 * Math.sin((Math.PI * since) / Z_LASTS);
+    ctx.translate(HEAD[0] + since * 7 + Math.sin(since * 1.4) * 4, HEAD[1] - since * 11);
+    ctx.scale(0.7 + since * 0.14, 0.7 + since * 0.14);
+    ctx.fillText("z", 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 }
 
-/** A few stars near the top, away from the name and the sound button. */
+/** A few stars near the top, away from the name. `time` is null when nothing may move. */
 export function drawStars(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -143,12 +76,10 @@ export function drawStars(
 ) {
   if (alpha <= 0.01) return;
   ctx.fillStyle = "#eef0ff";
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 26; i++) {
     const x = steady(i * 5.3 + 0.7) * width;
-    const y = height * (0.02 + steady(i * 2.9 + 4) * 0.24);
-    const nearName = Math.abs(x - width / 2) < 110;
-    const nearSound = width < 700 && x > width - 70;
-    if (y < 74 && (nearName || nearSound)) continue;
+    const y = height * (0.02 + steady(i * 2.9 + 4) * 0.42);
+    if (y < 74 && Math.abs(x - width / 2) < 110) continue;
     const twinkle =
       time === null
         ? 0.8
@@ -161,25 +92,29 @@ export function drawStars(
   ctx.globalAlpha = 1;
 }
 
-/** Specks of dust that show in the light, by day and by lamp. */
-export function drawSpecks(
-  ctx: CanvasRenderingContext2D,
-  { width, height, ground, night }: { width: number; height: number; ground: number; night: boolean },
-  time: number,
-  alpha: number,
-) {
-  if (alpha <= 0) return;
-  ctx.fillStyle = night ? "#ffe7a6" : "#ead4a4";
-  for (let i = 0; i < 10; i++) {
-    const own = steady(i * 8.3 + 1);
-    const pace = 0.5 + steady(i * 2.9);
-    const risen = (own + time * 0.012 * pace) % 1;
-    const x = (steady(i * 3.7 + 2) + Math.sin(time * 0.13 * pace + i) * 0.05) * width;
-    const twinkle = 0.5 + 0.5 * Math.sin(time * (0.6 + pace * 0.5) + i * 2.1);
-    ctx.globalAlpha = alpha * 0.62 * twinkle * Math.sin(risen * Math.PI);
-    ctx.beginPath();
-    ctx.arc(x, ground + 6 - risen * height * 0.5, 0.8 + own * 1.1, 0, TURN);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+/** Where the firefly of the opening is, and how bright. */
+export interface Firefly {
+  x: number;
+  y: number;
+  light: number;
 }
+
+export function drawFirefly(ctx: CanvasRenderingContext2D, { x, y, light }: Firefly) {
+  if (light <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  drawLight(ctx, x, y, 64, 0.55 * light, "255 226 140");
+  drawLight(ctx, x, y, 9, 0.95 * light, "255 246 200");
+  ctx.restore();
+  ctx.fillStyle = `rgb(255 250 222 / ${light})`;
+  ctx.beginPath();
+  ctx.arc(x, y, 1.5, 0, TURN);
+  ctx.fill();
+}
+
+/** The lamp flickers before it stays on. */
+export const lampAt = (time: number) =>
+  time < 5 ? 0
+  : time < 5.09 ? 0.55
+  : time < 5.2 ? 0.2
+  : 0.5 + 0.5 * smooth(span(time, 5.2, 5.9));

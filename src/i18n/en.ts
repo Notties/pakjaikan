@@ -13,7 +13,7 @@ export const en: Dictionary = {
       description:
         "What happens to a letter you write on Rest a While. It isn't sent or saved, and it's gone when you close the page.",
     },
-    imageAlt: "Two friends and a cat on a bench under a tree, drawn in pencil",
+    imageAlt: "Two friends on a bench beside a tree, with a cat on the grass, drawn in pencil",
   },
   letter: {
     heading: "Write a letter you won't send, then let it go",

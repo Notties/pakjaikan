@@ -15,7 +15,7 @@ export function GET() {
 
 > ${meta.home.description}
 
-- It is one page in Thai and English, drawn in pencil: two friends and a cat on a bench. After a short opening, a letter can be written right away.
+- It is one page in Thai and English, drawn in pencil: two friends on a bench and a cat beside them. After a short opening, a letter can be written right away.
 - Holding the button lets the letter go. Its words turn into birds and fly away, and they cannot be brought back.
 - The page follows the clock of the device, with a tree by day and a street lamp at night.
 - It is free, with no account, analytics, cookies or AI.

@@ -3,8 +3,11 @@ import { getScene } from "../effects/scene/scene";
 import { warmUp } from "../effects/warm-up";
 import { useUnsent } from "../model/unsent.store";
 
-/** Milliseconds to wait for the handwriting before starting without it. */
-const PATIENCE = 1800;
+/**
+ * Milliseconds to wait for the handwriting before starting without it, and for
+ * the drawings before the page opens without an opening.
+ */
+const PATIENCE = { fonts: 1800, drawings: 6000 };
 /** Milliseconds the question and the rest take to show. Keep in step with globals.css. */
 const ARRIVING = 1400;
 
@@ -46,12 +49,17 @@ export function useOpening(name: RefObject<HTMLElement | null>) {
         });
       setStage(plays ? "playing" : "over");
     };
-    const patience = setTimeout(begin, PATIENCE);
     let here = true;
-    void document.fonts.ready.then(() => here && begin());
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const patience = (milliseconds: number) =>
+      new Promise((resolve) => timers.push(setTimeout(resolve, milliseconds)));
+    void Promise.all([
+      Promise.race([document.fonts.ready, patience(PATIENCE.fonts)]),
+      Promise.race([getScene()?.ready, patience(PATIENCE.drawings)]),
+    ]).then(() => here && begin());
     return () => {
       here = false;
-      clearTimeout(patience);
+      timers.forEach(clearTimeout);
     };
   }, [name]);
 

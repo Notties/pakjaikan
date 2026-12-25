@@ -8,14 +8,12 @@ import { useUnsent } from "../model/unsent.store";
 export function SceneCanvas() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bench = useRef<HTMLDivElement>(null);
-  const sky = useRef<HTMLDivElement>(null);
   const closing = useUnsent((state) => state.stage === "closing");
 
   useEffect(() => {
     const page = canvas.current?.closest<HTMLElement>(".page");
-    if (!canvas.current || !bench.current || !sky.current || !page) return;
-    const places = { bench: bench.current, sky: sky.current, page };
-    return startScene(canvas.current, places) ?? undefined;
+    if (!canvas.current || !bench.current || !page) return;
+    return startScene(canvas.current, { bench: bench.current, page }) ?? undefined;
   }, []);
 
   useEffect(() => {
@@ -24,8 +22,6 @@ export function SceneCanvas() {
 
   return (
     <>
-      {/* The scene puts the light of the sun in here. */}
-      <div ref={sky} className="sky" aria-hidden="true" />
       <canvas
         ref={canvas}
         className="scene"
