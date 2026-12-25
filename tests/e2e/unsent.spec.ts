@@ -378,8 +378,10 @@ test("flowers open while the button is held, and close when it is lifted", async
   await page.waitForTimeout(1500);
   const before = await inkOnScene(page);
   await pressDown(page);
-  await page.waitForTimeout(1900);
-  expect(await inkOnScene(page)).toBeGreaterThan(before * 1.05);
+  // Lifts as soon as they show, well before the letter would go by itself.
+  await expect
+    .poll(() => inkOnScene(page), { intervals: [100] })
+    .toBeGreaterThan(before * 1.05);
   await page.mouse.up();
   await expect(letter(page)).toHaveValue(LETTER);
   await expect.poll(() => inkOnScene(page)).toBeLessThan(before * 1.03);
