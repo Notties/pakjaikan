@@ -17,10 +17,10 @@ export const viewport: Viewport = {
 };
 
 /**
- * Before anything is painted: the language of the address, or else the one the
- * front door would choose. Without it both languages show.
+ * Before anything is painted: English for an English address, and otherwise
+ * Thai, like the front door. Without it both languages show.
  */
-const LANGUAGE_BEFORE_PAINT = `{const e=document.documentElement,p=location.pathname.split("/")[1];e.dataset.speaks=e.lang=p==="th"||p==="en"?p:/^th/i.test(navigator.language)?"th":"en"}`;
+const LANGUAGE_BEFORE_PAINT = `{const e=document.documentElement;e.dataset.speaks=e.lang=location.pathname.split("/")[1]==="en"?"en":"th"}`;
 
 const texts = LANGS.map((lang) => {
   const { name, nobody } = getDictionary(lang);
@@ -29,7 +29,7 @@ const texts = LANGS.map((lang) => {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="th" suppressHydrationWarning>
       <DocumentHead />
       <body>
         <InlineScript code={LANGUAGE_BEFORE_PAINT} />

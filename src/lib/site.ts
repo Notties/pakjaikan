@@ -20,7 +20,7 @@ export type Path = (typeof PATHS)[number];
 
 export const absolute = (path: string) => new URL(path, SITE_URL).href;
 
-/** The same page in each language. "/" sends people to their own. */
+/** The same page in each language. "/" sends people to the Thai one. */
 export const translations = (path: Path) => ({
   ...Object.fromEntries(LANGS.map((lang) => [lang, absolute(`/${lang}${path}`)])),
   ...(path ? {} : { "x-default": absolute("/") }),

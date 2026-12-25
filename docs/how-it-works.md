@@ -12,7 +12,7 @@ The details behind [Rest a While](../README.md), for anyone who wants to change 
   `about` says what the site is for, with a line from its maker on shading from `effects/pencil-shade`. The language
   unfolds in the box above the dots.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
-- `src/app/[lang]` is every page. `/` is a redirect in `next.config.ts` to `/th` or `/en`, by the language of the browser.
+- `src/app/[lang]` is every page. `/` is a redirect in `next.config.ts` to `/th`.
 - `src/lib/site` knows the address of the site and every page on it. See [Search](#search).
 
 ### The scene
@@ -59,7 +59,7 @@ colours. When it turns, the other drawings are loaded and one picture fades into
 
 `global-not-found` shows the same place with an empty bench, and the cat has it to itself. `startScene` leaves the
 friends out when it is `empty`, and the bench has drawings of its own for that. One page answers for every address, so
-it has both languages in it. A script in the head picks the one in the address, or else the one of the browser.
+it has both languages in it. A script in the head picks English for an address under `/en`, and Thai for the rest.
 
 ### The opening
 

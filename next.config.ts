@@ -14,16 +14,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // The front door. Thai goes to people whose browser puts Thai first.
-  redirects: async () => [
-    {
-      source: "/",
-      has: [{ type: "header", key: "accept-language", value: "th.*" }],
-      destination: "/th",
-      permanent: false,
-    },
-    { source: "/", destination: "/en", permanent: false },
-  ],
+  // The front door is Thai for everyone. English is behind the three dots.
+  redirects: async () => [{ source: "/", destination: "/th", permanent: false }],
 };
 
 export default nextConfig;

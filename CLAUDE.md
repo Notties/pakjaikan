@@ -36,6 +36,7 @@ It was called Unsent, then นั่งพักก่อน / Sit a While; the 
 
 ## Working here
 
+- `/` opens in Thai for everyone; the owner asked for that. English is behind the three dots.
 - Thai and English carry equal weight. Write each naturally instead of translating word for word.
 - Closing words stay neutral. Never tell people they feel better.
 - Bun installs packages and runs scripts. Next.js runs on Node. The site goes to Vercel as a normal build, not a static export.

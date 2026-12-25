@@ -992,12 +992,12 @@ test("no page scrolls sideways at any width", async ({ page }, info) => {
   }
 });
 
-for (const [locale, path] of [["th-TH", "/th"], ["en-GB", "/en"], ["fr-FR", "/en"]]) {
-  test(`the front door sends ${locale} to ${path}`, async ({ browser }) => {
+for (const locale of ["th-TH", "en-GB", "fr-FR"]) {
+  test(`the front door is Thai for ${locale}`, async ({ browser }) => {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4173/");
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(/\/th$/);
     await context.close();
   });
 }
@@ -1297,8 +1297,8 @@ test.describe("search", () => {
   for (const [path, lang, words, home] of [
     ["/th/nothing", "th", "มีแค่แมวตัวเดียว", "กลับไปพักใจกัน"],
     ["/en/nothing", "en", "Just the cat.", "Go back and rest a while"],
-    // The browser of the tests asks for English.
-    ["/nothing", "en", "Just the cat.", "Go back and rest a while"],
+    // The browser of the tests asks for English, which makes no difference.
+    ["/nothing", "th", "มีแค่แมวตัวเดียว", "กลับไปพักใจกัน"],
   ])
     test(`${path} says that nobody is here, and leads back`, async ({ page }) => {
       const errors: string[] = [];
