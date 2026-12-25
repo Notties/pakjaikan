@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DocumentHead } from "@/components/document-head";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Page not found — Sit a While" };
+export const metadata: Metadata = { title: "Page not found — Rest a While" };
 
 export default function GlobalNotFound() {
   return (

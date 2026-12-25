@@ -1,7 +1,7 @@
-# นั่งพักก่อน / Sit a While
+# พักใจกัน / Rest a While
 
 A quiet place to write a letter you won't send, then let it go. Thai and English.
-It was called Unsent at first, and the folder and the code still say so.
+It was called Unsent at first and นั่งพักก่อน / Sit a While after that, and the folder and the code still say so.
 
 It is one page with two friends and a cat on a bench, drawn in pencil. By day it is white paper with a tree and soft
 sun. At night, by the clock of the device, it is dark blue, a street lamp stands where the tree was, and the cat is

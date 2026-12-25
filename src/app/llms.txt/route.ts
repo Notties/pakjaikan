@@ -11,11 +11,11 @@ export function GET() {
   const link = (title: string, path: string, about: string) =>
     `- [${title}](${absolute(path)}): ${about}`;
 
-  const text = `# Sit a While (นั่งพักก่อน)
+  const text = `# Rest a While (พักใจกัน)
 
 > ${meta.home.description}
 
-- It is one page in Thai and English, drawn in pencil: two friends and a cat on a bench. A letter can be written as soon as it opens.
+- It is one page in Thai and English, drawn in pencil: two friends and a cat on a bench. After a short opening, a letter can be written right away.
 - Holding the button lets the letter go. Its words turn into birds and fly away, and they cannot be brought back.
 - The page follows the clock of the device, with a tree by day and a street lamp at night.
 - It is free, with no account, analytics, cookies or AI.

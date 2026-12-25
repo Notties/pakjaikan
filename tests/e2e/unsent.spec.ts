@@ -1081,7 +1081,7 @@ test.describe("search", () => {
     const llms = await request.get("/llms.txt");
     expect(llms.headers()["content-type"]).toBe("text/plain; charset=utf-8");
     const text = await llms.text();
-    expect(text).toMatch(/^# Sit a While/);
+    expect(text).toMatch(/^# Rest a While/);
     const linked = [...text.matchAll(/\]\((\S+?)\)/g)].map(([, url]) => pathOf(url));
     expect(linked.sort()).toEqual([...PAGES].sort());
 
@@ -1095,7 +1095,7 @@ test.describe("search", () => {
     await page.goto("/th");
     const text = await page.locator('script[type="application/ld+json"]').textContent();
     const [site, app] = JSON.parse(text!)["@graph"];
-    expect(site).toMatchObject({ "@type": "WebSite", name: "นั่งพักก่อน", alternateName: ["sit a while"] });
+    expect(site).toMatchObject({ "@type": "WebSite", name: "พักใจกัน", alternateName: ["rest a while"] });
     expect(pathOf(site.url)).toBe("/");
     expect(app).toMatchObject({ "@type": "WebApplication", inLanguage: "th" });
   });
