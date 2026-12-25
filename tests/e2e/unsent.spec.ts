@@ -321,7 +321,7 @@ test("about says what the site is for, over the letter", async ({ page }) => {
   await dots(page).click();
   await box(page).getByRole("button", { name: "About" }).click();
   await expect(box(page)).toBeHidden();
-  await expect(popup(page)).toHaveAccessibleName("What this site is for");
+  await expect(popup(page)).toHaveAccessibleName("Tell me about this place");
   await expect(popup(page).getByRole("blockquote")).toBeVisible();
   // The line stands on pencil shading.
   const shaded = await popup(page).locator("canvas").evaluate((canvas: HTMLCanvasElement) => {

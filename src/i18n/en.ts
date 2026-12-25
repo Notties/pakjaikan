@@ -61,7 +61,7 @@ export const en: Dictionary = {
     privacy: "Privacy",
   },
   about: {
-    heading: "What this site is for",
+    heading: "Tell me about this place",
     body: [
       "Rest a While is a place to write what's on your mind, especially the things you don't know who to tell.",
       "When you're done, let it go and the words disappear. This site doesn't send them to anyone or keep them.",
