@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { PencilLine } from "@/components/pencil-line";
 import type { Dictionary } from "@/i18n/dictionary";
+import { leaveBehind } from "../effects/leave-behind";
 import { clamp } from "../effects/math";
 import { prefersReducedMotion } from "../effects/motion";
 import { getScene } from "../effects/scene/scene";
@@ -24,28 +25,6 @@ function buzz(milliseconds: number) {
   } catch {
     // Some browsers refuse. The hold works without it.
   }
-}
-
-/** The button goes with the letter. What it showed fades where it was. */
-function leaveBehind(button: HTMLElement) {
-  const { left, top, width, height } = button.getBoundingClientRect();
-  const shadow = document.createElement("div");
-  shadow.className = `${button.className} left-behind`;
-  shadow.setAttribute("aria-hidden", "true");
-  shadow.toggleAttribute("data-washed", true);
-  shadow.append(...Array.from(button.childNodes, (child) => child.cloneNode(true)));
-  Object.assign(shadow.style, {
-    left: `${left}px`,
-    top: `${top}px`,
-    width: `${width}px`,
-    height: `${height}px`,
-  });
-  const drawn = button.querySelector("canvas");
-  if (drawn?.width) shadow.querySelector("canvas")?.getContext("2d")?.drawImage(drawn, 0, 0);
-  document.body.append(shadow);
-  shadow.addEventListener("animationend", (event) => {
-    if (event.target === shadow) shadow.remove();
-  });
 }
 
 interface Props {

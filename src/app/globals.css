@@ -240,8 +240,6 @@
     z-index: 2;
     display: none;
     place-content: center;
-    justify-items: center;
-    gap: 0.875rem;
     /* Gone by itself if the script never arrives. */
     animation: fade-out 600ms 15s forwards;
     -webkit-tap-highlight-color: transparent;
@@ -249,30 +247,58 @@
   .doorstep:disabled {
     pointer-events: none;
   }
-  .doorstep-words {
+  .doorstep:enabled {
+    opacity: 1;
+    animation: none;
+  }
+  .doorstep-line {
     position: relative;
-    min-width: 9.5rem;
-    min-height: 3.25rem;
-    padding: 0 1.375rem;
-    font-family: var(--font-hand);
-    font-size: 1.25rem;
-    line-height: 2.4;
-    text-align: center;
-  }
-  .doorstep small {
-    min-height: 1.6em;
-    color: var(--color-soft-ink);
-    font-size: 0.90625rem;
-  }
-  .doorstep[data-ready] {
-    animation: fade-in 700ms;
+    width: 9.5rem;
+    height: 3.75rem;
   }
   .doorstep path {
     stroke-dasharray: 172;
     animation: line-out 1.9s 350ms ease-in-out infinite backwards;
   }
-  .doorstep[data-ready] path {
-    animation: none;
+  .doorstep-words {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-width: 12.5rem;
+    min-height: 3.75rem;
+    padding: 0 1.375rem;
+    font-family: var(--font-hand);
+    font-size: 1.25rem;
+  }
+  .doorstep > .doorstep-words {
+    animation: fade-in 900ms;
+  }
+  .doorstep .wash {
+    animation: breathe 3s 1.3s ease-in-out infinite;
+    transition: filter 300ms;
+  }
+  .doorstep:hover .wash {
+    filter: saturate(1.5);
+  }
+  .doorstep:active > .doorstep-words {
+    scale: 0.97;
+  }
+  .doorstep-words {
+    transition: scale 200ms;
+  }
+  /* Rings on water, as if someone had just touched it. */
+  .doorstep-words i {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1.5px solid var(--color-caret);
+    border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+    opacity: 0;
+    animation: ring 3s 1.3s ease-out infinite;
+  }
+  .doorstep-words i + i {
+    animation-delay: 1.75s;
   }
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .doorstep {
@@ -619,6 +645,10 @@
     pointer-events: none;
     animation: fade-out 1.1s ease-in-out forwards;
   }
+  /* The cat is already coming. */
+  .doorstep-words.left-behind {
+    animation-duration: 450ms;
+  }
 
   .button-small {
     min-height: 2.75rem;
@@ -954,6 +984,26 @@
   from,
   to {
     visibility: hidden;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.62;
+    scale: 0.985;
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  18% {
+    opacity: 0.5;
+  }
+  75%,
+  to {
+    opacity: 0;
+    scale: 1.32 1.75;
   }
 }
 /* A line that is drawn, and then leaves the way it came. */
