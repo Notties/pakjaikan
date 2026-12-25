@@ -2,7 +2,7 @@
 
 # พักใจกัน / Rest a While
 
-A small, private web experience for writing a letter and letting it go. See README.md for structure and commands.
+A small, private web experience for writing a letter and letting it go. See README.md for commands and docs/how-it-works.md for structure. The README is in English, warm like the site, with pictures of the real page; take them again when the look changes.
 It was called Unsent, then นั่งพักก่อน / Sit a While; the owner chose the new name. People see the new name, and the folder and the code keep the old one.
 
 - Talk with the project owner in Thai. Write code, docs and commits in English.
