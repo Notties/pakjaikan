@@ -19,10 +19,30 @@ name is พักใจกัน (*pak jai kan*).
 
 ## A short visit
 
-| Arrive | Write | Hold | Let go |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/pictures/arrive.jpg" width="180" alt="A cat up close with a butterfly on its nose"> | <img src="docs/pictures/write.jpg" width="180" alt="A short letter above the bench, with a small pencil beside the last word"> | <img src="docs/pictures/hold.jpg" width="180" alt="Grass and flowers spreading over the page while the button is held"> | <img src="docs/pictures/let-go.jpg" width="180" alt="The words flying away as blue birds"> |
-| A cat, a butterfly, a very small sneeze. | An empty page, and a pencil that writes along with you. | Five slow seconds, while a meadow grows. | The words become birds. |
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/pictures/arrive.jpg" alt="A cat up close with a butterfly on its nose"><br>
+      <b>Arrive</b><br>
+      A cat, a butterfly, a&nbsp;very small sneeze.
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/pictures/write.jpg" alt="A short letter above the bench, with a small pencil beside the last word"><br>
+      <b>Write</b><br>
+      A pencil writes along with you.
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/pictures/hold.jpg" alt="Grass and flowers spreading over the page while the button is held"><br>
+      <b>Hold</b><br>
+      Five slow seconds, while a meadow grows.
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/pictures/let-go.jpg" alt="The words flying away as blue birds"><br>
+      <b>Let go</b><br>
+      The words become birds.
+    </td>
+  </tr>
+</table>
 
 ## Small things to notice
 
