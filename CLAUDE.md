@@ -17,7 +17,7 @@ It was called Unsent, then นั่งพักก่อน / Sit a While; the 
 - The button has no box. Held, it fills with pale water colour from under the finger and its words change softly. The owner picked this over a pencil line, flowers, a ring and paw prints.
 - Holding the button is the one grand moment: flowers open all along the ground and petals rise past the words. The owner picked this over birds and wind. The page is sparse again afterwards.
 - Motion is slow and never pops up. It stops with reduced motion, and only the opening keeps anyone from writing.
-- A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.
+- A thin line blinks where the next letter goes, always, with a small pencil beside it that writes along. The owner found the pencil alone hard to use. Selected words get a soft wash of the same pale green and blue as the button. With reduced motion the browser's own caret stays, and its own selection in the same colour.
 - Sound is nature with soft chords far behind it, birds by day and crickets by night, and it answers writing, holding and letting go. The owner picked it over piano and music box, and wants it on by default. Writing sounds like soft lead on paper, quieter than the birds and never the same twice in a row; the owner picked it over keyboards, typewriters, water drops and other pencils. Browsers allow sound only from the first touch, so it fades in then. A choice above the three dots turns it off, and nothing remembers it.
 - Do not widen the scope without asking. The words always leave as birds, and the flowers above are the only other effect of letting go.
 

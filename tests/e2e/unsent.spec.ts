@@ -462,6 +462,34 @@ test("in the middle of a letter a line stands where the pencil would cover words
   await expect.poll(async () => (await caret(page)).shows).toBe("pencil");
 });
 
+test("a line blinks where the next letter goes, and stays lit while someone types", async ({ page }) => {
+  await arrive(page);
+  await letter(page).focus();
+  const line = page.locator(".writing-line");
+  const lit = () => line.evaluate((line) => Number(getComputedStyle(line, "::before").opacity));
+  await expect(line).toHaveCSS("opacity", "1");
+  await expect.poll(lit, { intervals: [60] }).toBeLessThan(0.1);
+  await expect.poll(lit, { intervals: [60] }).toBe(1);
+  await page.keyboard.type("Fictional", { delay: 40 });
+  expect(await lit()).toBe(1);
+  await page.waitForTimeout(A_MOMENT);
+  await expect.poll(lit, { intervals: [60] }).toBeLessThan(0.1);
+});
+
+test("selected words get a wash of their own, line by line", async ({ page }) => {
+  await write(page, "First.\nSecond.\nThird.");
+  await letter(page).focus();
+  const wash = page.locator(".writing-picked");
+  await expect(wash).toHaveCSS("opacity", "0");
+  await page.keyboard.press("ControlOrMeta+A");
+  await expect(wash).toHaveCSS("opacity", "1");
+  await expect(wash.locator("span")).toHaveCount(3);
+  await expect(page.locator(".writing-line")).toHaveCSS("opacity", "0");
+  await page.keyboard.press("ArrowRight");
+  await expect(wash).toHaveCSS("opacity", "0");
+  await expect(page.locator(".writing-line")).toHaveCSS("opacity", "1");
+});
+
 test("typing, deleting and replacing quickly leaves nothing over the words", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -61,9 +61,10 @@ function drawPencil(night: boolean) {
 }
 
 /**
- * Stands in for the caret. A small pencil waits after the last word and writes
- * along. In the middle of a letter it would cover the line below, so a thin
- * line stands there instead. `mark` is the place beside the question that an
+ * Stands in for the caret and for the colour of selected words. A thin line
+ * blinks where the next letter goes. After the last word a small pencil waits
+ * beside it and writes along. In the middle of a letter that would cover the
+ * line below, so the line stands there alone. `mark` is the place beside the question that an
  * empty page asks.
  *
  * Returns null with reduced motion, or when the browser cannot draw. The real
@@ -87,7 +88,9 @@ export function startWritingPencil(
   pencil.append(drawing);
   const line = document.createElement("span");
   line.className = "writing-line";
-  host.append(line, pencil);
+  const picked = document.createElement("div");
+  picked.className = "writing-picked";
+  host.append(picked, line, pencil);
   field.toggleAttribute("data-drawn-caret", true);
 
   let request = 0;
@@ -110,6 +113,8 @@ export function startWritingPencil(
   /** Where the caret stands, and how the field was when that was measured. */
   let caret: { x: number; y: number; size: number } | null = null;
   let measured = { padding: 0, scroll: 0, fontSize: "", end: -1, length: -1, focused: false };
+  /** Where the selected words are, one box for each line of them. */
+  let chosen: DOMRect[] = [];
   let shows: "pencil" | "line" | "" = "";
   const point = { x: 0, y: 0 };
   const bar = { x: 0, y: 0 };
@@ -137,6 +142,27 @@ export function startWritingPencil(
     return y > view.top && y < view.bottom + 4;
   };
 
+  /** Colours the selected words, a little taller than they are. */
+  const layWash = (size: number) => {
+    const view = placer()(field.getBoundingClientRect());
+    picked.style.width = `${view.width}px`;
+    picked.style.height = `${view.height}px`;
+    picked.style.transform = `translate(${view.x}px, ${view.y}px)`;
+    const height = size * 1.5;
+    picked.replaceChildren(
+      ...chosen.map((box) => {
+        const row = document.createElement("span");
+        const left = Math.max(0, box.x - view.x - 4);
+        const right = Math.min(view.width, box.right - view.x + 4);
+        row.style.width = `${Math.max(0, right - left)}px`;
+        row.style.height = `${height}px`;
+        row.style.left = `${left}px`;
+        row.style.top = `${box.y + box.height / 2 - view.y - height / 2}px`;
+        return row;
+      }),
+    );
+  };
+
   const measure = () => {
     stale = false;
     const { value, selectionStart, selectionEnd: end } = field;
@@ -151,11 +177,18 @@ export function startWritingPencil(
       length: value.length,
       focused,
     };
+    const place = placer();
+    const selects = focused && selectionStart !== end;
+    if (selects) {
+      const { boxes } = locate(field, end, [{ from: selectionStart, to: end }]);
+      chosen = boxes[0].map(place);
+      layWash(parseFloat(style.fontSize));
+    }
+    picked.toggleAttribute("data-shown", selects);
     if (selectionStart !== end || (value && !focused)) {
       caret = null;
       return;
     }
-    const place = placer();
     const size = parseFloat(style.fontSize);
     if (value) {
       const found = locate(field, end, fresh);
@@ -223,17 +256,21 @@ export function startWritingPencil(
       ? parseFloat(style.paddingTop) - measured.padding - (field.scrollTop - measured.scroll)
       : 0;
     coverUp(now, shift);
+    picked.style.setProperty("--shift", `${shift}px`);
+    for (const edge of ["--fade-top", "--fade-bottom"])
+      picked.style.setProperty(edge, field.style.getPropertyValue(edge));
 
     const atEnd = field.selectionEnd >= field.value.length;
     const inView = caret !== null && (!field.value || isInView(caret.y + shift));
     const next = !inView ? "" : atEnd ? "pencil" : "line";
     const waiting = now - changedAt > SETTLES && !fresh.length;
 
+    const newest = next === "pencil" ? fresh.at(-1) : undefined;
+    const box = newest?.boxes.at(-1);
+    const written = newest ? clamp((now - newest.since) / DRAW) : 1;
+    const tip = box && box.x + box.width * written;
     if (caret && next === "pencil") {
-      const newest = fresh.at(-1);
-      const box = newest?.boxes.at(-1);
-      const written = newest ? clamp((now - newest.since) / DRAW) : 1;
-      const x = box ? box.x + box.width * written : caret.x + 1;
+      const x = tip ?? caret.x + 6;
       const wobble = box ? Math.sin(written * Math.PI * 3) * box.height * 0.13 : 0;
       const y = caret.y + caret.size * (box ? 0.28 : 0.42) + wobble + shift;
       const pace = shows === "pencil" ? 1 - Math.exp(-dt * (box ? 24 : 13)) : 1;
@@ -241,13 +278,13 @@ export function startWritingPencil(
       point.y += (y - point.y) * pace;
       pencil.style.transform = `translate(${point.x}px, ${point.y}px)`;
     }
-    if (caret && next === "line") {
+    if (caret && next) {
       const height = caret.size * 1.18;
       const y = caret.y - height / 2 + shift;
       // Along a line it glides. On another line it fades in where it belongs.
-      const near = shows === "line" && Math.abs(y - bar.y) < caret.size;
-      if (shows === "line" && !near) line.animate([{ opacity: 0 }, { opacity: 1 }], 320);
-      bar.x += (caret.x - bar.x) * (near ? 1 - Math.exp(-dt * 20) : 1);
+      const near = shows !== "" && Math.abs(y - bar.y) < caret.size;
+      if (shows && !near) line.animate([{ opacity: 0 }, { opacity: 1 }], 320);
+      bar.x += ((tip ?? caret.x) - bar.x) * (near ? 1 - Math.exp(-dt * 24) : 1);
       bar.y = y;
       line.style.height = `${height}px`;
       line.style.transform = `translate(${bar.x}px, ${y}px)`;

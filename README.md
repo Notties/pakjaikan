@@ -95,8 +95,9 @@ ends it. It does not play with reduced motion, or without room for the bench.
 
 `effects/writing-pencil` stands in for the caret. A text field cannot say where its own words are, so `letter-picture`
 lays out a hidden copy, measures it and removes it before the browser paints. New letters are covered with white and
-uncovered from left to right as the pencil passes. In the middle of a letter the pencil would hide the line below, so a
-thin line stands there instead. With reduced motion, or without a canvas, the browser's own caret stays.
+uncovered from left to right as the pencil passes. A thin line blinks where the next letter goes. In the middle of a
+letter the pencil would hide the line below, so the line stands there alone. Selected words get a soft wash instead of
+the browser's boxes. With reduced motion, or without a canvas, the browser's own caret stays.
 
 ### Sound
 
