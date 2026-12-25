@@ -1294,6 +1294,36 @@ test.describe("search", () => {
     expect(app).toMatchObject({ "@type": "WebApplication", inLanguage: "th" });
   });
 
+  for (const [path, lang, words, home] of [
+    ["/th/nothing", "th", "มีแค่แมวตัวเดียว", "กลับไปพักใจกัน"],
+    ["/en/nothing", "en", "Just the cat.", "Go back and rest a while"],
+    // The browser of the tests asks for English.
+    ["/nothing", "en", "Just the cat.", "Go back and rest a while"],
+  ])
+    test(`${path} says that nobody is here, and leads back`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(words);
+      const links = page.getByRole("link");
+      await expect(links).toHaveCount(1);
+      await expect(links).toHaveText(home);
+      expect(errors).toEqual([]);
+      await links.click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}$`));
+      await expect(page.locator("textarea")).toHaveCount(1);
+    });
+
+  test("a missing page can be read without scripts", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:4173/nothing");
+    await expect(page.getByRole("link", { name: "กลับไปพักใจกัน" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go back and rest a while" })).toBeVisible();
+    await context.close();
+  });
+
   test("a missing page is not offered to search engines", async ({ page }) => {
     const answer = await page.goto("/missing");
     expect(answer!.status()).toBe(404);

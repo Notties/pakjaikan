@@ -43,6 +43,8 @@ node render.mjs    # draws everything into out/, which is not committed
 python pack.py     # makes the sheets and frames.json
 ```
 
+`node render.mjs empty` draws only those whose names start with "empty".
+
 The page loads only what the hour needs, first what the opening shows and then the rest while it plays. By day that is
 about 0.8 MB and then 1.2 MB, by night 0.3 MB and then 0.2 MB. The close pictures of the opening are let go after it.
 
@@ -52,6 +54,12 @@ about 0.8 MB and then 1.2 MB, by night 0.3 MB and then 0.2 MB. The close picture
 script in the head sets `data-night` before the first paint, `night-watch` keeps it right, and `globals.css` has the
 colours. When it turns, the other drawings are loaded and one picture fades into the other. By night the cat sleeps, and
 `night` has the lamplight, the stars and the fireflies.
+
+### An address without a page
+
+`global-not-found` shows the same place with an empty bench, and the cat has it to itself. `startScene` leaves the
+friends out when it is `empty`, and the bench has drawings of its own for that. One page answers for every address, so
+it has both languages in it. A script in the head picks the one in the address, or else the one of the browser.
 
 ### The opening
 

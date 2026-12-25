@@ -1,4 +1,6 @@
 uniform int uG;uniform int uN;uniform float uP;uniform int uI;uniform vec4 uCat;uniform float uT;uniform int uK;uniform float uL;uniform int uAct,uW;uniform float uA,uYaw,uBl,uZ;uniform vec3 uHead;
+// 1 when nobody sits on the bench.
+uniform int uE;
 bool all_=false;float slack=0.;float mark=0.;
 #define TAU 6.2831853
 float sphere(vec3 p,float r){return length(p)-r;}
@@ -39,7 +41,7 @@ vec2 map(vec3 p){
   for(int i=0;i<2;i++){float x=i==0?-1.05:1.55;vec3 q=p-vec3(x,0.,0.);put(cap(q,vec3(0.,.0,.36),vec3(0.,.95,.335),.03,.026),3.);put(cap(q,vec3(0.,.0,-.31),vec3(0.,.46,-.3),.03,.026),3.);put(cap(q,vec3(0.,.44,-.3),vec3(0.,.44,.34),.024,.024),3.);}
  }else put(bb+slack,2.);
  float br=.012*sin(TAU*uP),br2=.012*sin(TAU*uP-.9);
- float bf=box(p-vec3(.2,1.1,-.2),vec3(1.05,1.2,.8),0.);
+ float bf=uE==1?90.:box(p-vec3(.2,1.1,-.2),vec3(1.05,1.2,.8),0.);
  if(bf<.25){
   // him
   vec3 q=(p-vec3(-.27,0.,0.))/1.14;

@@ -66,4 +66,6 @@ export interface Dictionary {
   };
   /** Puts away the popup over the letter. */
   closePopup: string;
+  /** Where an address leads nowhere, and the bench is empty. */
+  nobody: { heading: string; why: string; back: string };
 }

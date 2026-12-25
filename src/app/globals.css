@@ -1032,26 +1032,29 @@
 
   /* --- Not found --------------------------------------------------------- */
 
-  .door {
+  .nobody :is(.wordmark, .closing-words, .why) > [lang] {
+    display: block;
+  }
+  html[data-speaks="th"] .nobody [lang="en"],
+  html[data-speaks="en"] .nobody [lang="th"] {
+    display: none;
+  }
+  .why {
+    margin: 0.625rem auto 0;
+    color: var(--color-soft-ink);
+    font-size: 0.9375rem;
+    text-wrap: balance;
+    white-space: pre-line;
+    animation: fade-in 2.2s 0.9s ease-out backwards;
+  }
+  .ways-back {
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 1.25rem;
-    min-height: 100svh;
-    padding: 2rem 1.5rem;
-    text-align: center;
   }
-  .door-links {
-    display: flex;
-    gap: 2rem;
-    font-size: 1.125rem;
-  }
-  .door-links a {
-    padding-block: 0.75rem;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.35em;
+  .ways-back .button {
+    display: grid;
+    place-content: center;
   }
 }
 

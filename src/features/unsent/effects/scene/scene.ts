@@ -23,7 +23,16 @@ import { drawLamplight, drawSleep, drawStars } from "./night";
 import { createOpening, type Cue, drawNearCat, type Opening } from "./opening";
 import { comeCloser, drawPair, stepPair } from "./pair";
 import { newSheet } from "./pencil";
-import { draw, drawRound, dropSheet, hasSheets, loadSheets, SHEETS, warmSheets } from "./pictures";
+import {
+  draw,
+  drawRound,
+  dropSheet,
+  EMPTY_SHEETS,
+  hasSheets,
+  loadSheets,
+  SHEETS,
+  warmSheets,
+} from "./pictures";
 import { at, BULB, CAT_HOME, GROUND, HEADS, nearness, PERCH, WIDTH } from "./place";
 import { blow, stepWind } from "./wind";
 
@@ -82,12 +91,13 @@ export const getScene = () => current;
 
 /**
  * Draws the friends where `bench` sits, what stands around them, and
- * everything that flies past. Touches on `page` are answered. Returns a way to
- * stop, or null when the browser cannot draw.
+ * everything that flies past. Touches on `page` are answered. When it is
+ * `empty` the friends are not there, and the cat has the place to itself.
+ * Returns a way to stop, or null when the browser cannot draw.
  */
 export function startScene(
   canvas: HTMLCanvasElement,
-  { bench, page }: { bench: HTMLElement; page: HTMLElement },
+  { bench, page, empty = false }: { bench: HTMLElement; page: HTMLElement; empty?: boolean },
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -132,7 +142,7 @@ export function startScene(
     life.guest.state = "sits";
   }
 
-  const sheetsOf = (night: boolean) => SHEETS[night ? "night" : "day"];
+  const sheetsOf = (night: boolean) => (empty ? EMPTY_SHEETS : SHEETS)[night ? "night" : "day"];
   const isHere = () => hasSheets(sheetsOf(night).now);
   /** Only where there is room, which a phone with its keyboard up has not. */
   const hasRoom = () => view.scale > 0;
@@ -154,11 +164,15 @@ export function startScene(
     const catNearness = nearness(night ? CAT_HOME : life.cat);
 
     meadow.drawGrass(ctx, view, life, night);
-    faded(night ? life.lamp : grown(life, 3.2, 1.9), () => draw(ctx, night ? "ground-n" : "gd0"));
+    faded(night ? life.lamp : grown(life, 3.2, 1.9), () => {
+      if (empty) draw(ctx, night ? "empty-ground-n" : "empty-ground-d");
+      else draw(ctx, night ? "ground-n" : "gd0");
+    });
     meadow.drawFlowers(ctx, view, life, night, ({ behind }) => behind);
     faded(seen, () => {
       faded(backdrop, () => draw(ctx, night ? "lamp" : "trunk0"));
-      drawPair(ctx, life.pair, night);
+      if (empty) draw(ctx, night ? "empty-bench-n" : "empty-bench-d");
+      else drawPair(ctx, life.pair, night);
       if (night) draw(ctx, "bird-n");
       else if (!isFlying(life.guest)) drawGuest(ctx, life.guest);
     });
@@ -284,7 +298,7 @@ export function startScene(
     if (leaving) leaving.time += dt;
     const push = leaving && leaving.time < 4 ? 1.1 : held * 1.1;
     stepWind(life.wind, dt, push);
-    stepPair(life.pair, dt, life.awake);
+    if (!empty) stepPair(life.pair, dt, life.awake);
     if (opening) {
       stepGarden(life, dt);
       opening.play.step(dt);
@@ -345,7 +359,8 @@ export function startScene(
     opening.play.finish();
     opening = null;
     presence = 1;
-    dropSheet(sheetsOf(night).near);
+    const { near } = sheetsOf(night);
+    if (near) dropSheet(near);
   };
   const cut = () => {
     if (!opening) return;
@@ -362,7 +377,7 @@ export function startScene(
     clearTimeout(retry);
     life.awake = hasSheets(later);
     try {
-      await loadSheets(first && !still ? [...now, near] : now);
+      await loadSheets(first && near && !still ? [...now, near] : now);
       if (still) await loadSheets(later);
       if (stopped) return;
       place();
@@ -437,7 +452,7 @@ export function startScene(
     const [birdX, birdY] = at(PERCH.x, PERCH.y, PERCH.z);
     if (Math.hypot(x - catX, y - catY) < 75) return "cat";
     if (!night && guest.state === "sits" && Math.hypot(x - birdX, y - birdY) < 48) return "guest";
-    if (x > 370 && x < 640 && y > 220 && y < 540) return "pair";
+    if (!empty && x > 370 && x < 640 && y > 220 && y < 540) return "pair";
     if (!night && x > 20 && x < 300 && y < 560) return "tree";
     return null;
   };
@@ -514,7 +529,7 @@ export function startScene(
     },
     canOpen() {
       const { now, near } = sheetsOf(night);
-      return !still && !opening && hasRoom() && hasSheets([...now, near]);
+      return !still && !opening && hasRoom() && !!near && hasSheets([...now, near]);
     },
     open(name, { onInvite, onCue, onCut }) {
       if (!scene.canOpen()) return false;

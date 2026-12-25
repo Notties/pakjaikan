@@ -105,4 +105,9 @@ export const en: Dictionary = {
     elsewhereAfter: ".",
   },
   closePopup: "Back to your letter",
+  nobody: {
+    heading: "Nobody's here.\nJust the cat.",
+    why: "We couldn't find that page.\nThe link may be old, or mistyped.",
+    back: "Go back and rest a while",
+  },
 };

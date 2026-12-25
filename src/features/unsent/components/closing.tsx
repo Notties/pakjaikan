@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { PencilLine } from "@/components/pencil-line";
 import type { Dictionary } from "@/i18n/dictionary";
-import { getScene } from "../effects/scene/scene";
 import { useUnsent } from "../model/unsent.store";
+import { useWordsAbove } from "./use-words-above";
 
 export function Closing({
   text,
@@ -16,16 +16,7 @@ export function Closing({
   const { messages, another } = text;
   const words = useRef<HTMLHeadingElement>(null);
 
-  // The tree steps back if these words reach it.
-  useEffect(() => {
-    const { current } = words;
-    if (!current?.parentElement) return;
-    const sizes = new ResizeObserver(() =>
-      getScene()?.setWords(current.offsetTop + current.offsetHeight),
-    );
-    sizes.observe(current.parentElement);
-    return () => sizes.disconnect();
-  }, []);
+  useWordsAbove(words);
 
   return (
     <>

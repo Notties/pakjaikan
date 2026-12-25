@@ -16,14 +16,29 @@ const FILES = {
   "night-near": new URL("./pictures/night-near.webp", import.meta.url),
   "night-later": new URL("./pictures/night-later.webp", import.meta.url),
   birds: new URL("./pictures/birds.webp", import.meta.url),
+  "day-empty": new URL("./pictures/day-empty.webp", import.meta.url),
+  "night-empty": new URL("./pictures/night-empty.webp", import.meta.url),
 };
 export type SheetName = keyof typeof FILES;
 export type PictureName = keyof typeof frames;
 
-export const SHEETS = {
+interface Hour {
+  now: readonly SheetName[];
+  /** Only for the opening. */
+  near?: SheetName;
+  later: readonly SheetName[];
+}
+
+export const SHEETS: Record<"day" | "night", Hour> = {
   day: { now: ["day", "birds"], near: "day-near", later: ["cat", "cat-tail", "day-later"] },
   night: { now: ["night", "birds"], near: "night-near", later: ["night-later"] },
-} as const satisfies Record<string, { now: SheetName[]; near: SheetName; later: SheetName[] }>;
+};
+
+/** The same place while nobody sits there. */
+export const EMPTY_SHEETS: typeof SHEETS = {
+  day: { now: ["day", "day-empty", "birds"], later: SHEETS.day.later },
+  night: { now: ["night", "night-empty"], later: [] },
+};
 
 /** Kept while the site is open, so that another language has them at once. */
 const sheets = new Map<SheetName, ImageBitmap>();

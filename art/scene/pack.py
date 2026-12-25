@@ -44,6 +44,9 @@ SHEETS = {
     "night-near": (72, 90, {"near-n": 5}),
     "night-later": (72, 70, {"lean-n": 20, "friends-n": 10}),
     "birds": (74, 80, {"fly": 8}),
+    # Where nobody sits, for an address without a page.
+    "day-empty": (72, 74, {"empty-ground-d": 0, "empty-bench-d": 0}),
+    "night-empty": (76, 90, {"empty-ground-n": 0, "empty-bench-n": 0}),
 }
 
 
@@ -68,7 +71,7 @@ def ink(image):
 
 def read(name, count):
     pair = name[:-2] in ("up", "lean", "friends")
-    source = name.replace("bench", "up")
+    source = name.replace("bench", "up") if name.startswith("bench") else name
     frames = []
     for i in range(max(count, 1)):
         number = i if count or name.startswith("bench") else ""
