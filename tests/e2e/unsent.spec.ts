@@ -94,18 +94,18 @@ const inkOnScene = (page: Page, from = 0, to = 1) =>
 
 test("the page is ready to write once the opening is over", async ({ page }, info) => {
   await arrive(page);
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
+  await expect(page.getByText("How was your day?")).toBeVisible();
   await expect(button(page, "Hold to let go")).toBeDisabled();
   if (info.project.name === "phone") await letter(page).tap();
   await expect(letter(page)).toBeFocused();
 
   await page.keyboard.type("Fictional");
   await expect(letter(page)).toHaveValue("Fictional");
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeHidden();
+  await expect(page.getByText("How was your day?")).toBeHidden();
   await expect(button(page, "Hold to let go")).toBeEnabled();
 
   await letter(page).fill("");
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
+  await expect(page.getByText("How was your day?")).toBeVisible();
 });
 
 test("the whole journey, then another empty letter", async ({ page }) => {
@@ -396,7 +396,7 @@ const caret = (page: Page) =>
 
 test("a pencil waits beside the question, then after the last word", async ({ page }) => {
   await arrive(page);
-  const question = (await page.getByText("Want to sit and talk for a while?").boundingBox())!;
+  const question = (await page.getByText("How was your day?").boundingBox())!;
   await expect.poll(async () => (await caret(page)).shows).toBe("pencil");
   const waiting = await caret(page);
   expect(Math.abs(waiting.x - (question.x + question.width))).toBeLessThan(14);
@@ -564,17 +564,17 @@ test("the page goes quiet while someone writes", async ({ page }) => {
 test("an empty page asks something else after a while", async ({ page }) => {
   await page.clock.install();
   await page.goto("/en");
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
+  await expect(page.getByText("How was your day?")).toBeVisible();
   await pastOpening(page);
   await page.clock.fastForward(12_100);
   await page.clock.fastForward(1_500);
-  await expect(page.getByText("Anything on your mind today?")).toBeVisible();
+  await expect(page.getByText("Has it been a long day?")).toBeVisible();
 });
 
 test("reduced motion keeps the page still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en");
-  await expect(page.getByText("Want to sit and talk for a while?")).toBeVisible();
+  await expect(page.getByText("How was your day?")).toBeVisible();
   const running = await page.evaluate(
     () => document.getAnimations().filter((a) => a.playState === "running").length,
   );
@@ -812,7 +812,7 @@ for (const [locale, path] of [["th-TH", "/th"], ["en-GB", "/en"], ["fr-FR", "/en
 
 /* --- The opening, and the hours of the day ------------------------------- */
 
-const question = (page: Page) => page.getByText("Want to sit and talk for a while?");
+const question = (page: Page) => page.getByText("How was your day?");
 const wordmark = (page: Page) => page.locator(".wordmark");
 const isNight = (page: Page) => page.locator("html[data-night]");
 
@@ -919,7 +919,7 @@ test("the opening plays once, not again in the other language", async ({ page })
   await page.getByRole("link", { name: "ไทย" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
-  await expect(page.getByText("มานั่งคุยกันไหม")).toBeVisible();
+  await expect(page.getByText("วันนี้เป็นไงบ้าง")).toBeVisible();
 });
 
 test("reduced motion has no opening, by day or by night", async ({ page }) => {
@@ -996,10 +996,9 @@ test("the paper, the friends and the cat answer a touch", async ({ page }) => {
 });
 
 for (const [luck, words] of [
-  [0, "ไม่ต้องเรียบเรียงก็ได้ พูดมาแบบนั้นแหละ"],
-  [0.3, "ฝากไว้กับลมตรงนี้ก็ได้"],
-  [0.6, "ไม่ต้องสวย ไม่ต้องครบ"],
-  [0.99, "เรื่องเล็กเรื่องใหญ่ก็เล่าได้"],
+  [0, "จะบ่นก็ได้นะ"],
+  [0.5, "ไม่ต้องเริ่มจากต้นเรื่องก็ได้"],
+  [0.99, "ยังไม่อยากเขียน นั่งเฉยๆ ก่อนก็ได้"],
 ] as const)
   test(`a visit can start with "${words}"`, async ({ page }) => {
     await page.addInitScript((luck) => {
