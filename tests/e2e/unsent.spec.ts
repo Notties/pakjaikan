@@ -316,7 +316,7 @@ test("the languages unfold in the box, and fold away again", async ({ page }) =>
   await expect(thai).toBeHidden();
 });
 
-test("about says why the site was made, over the letter", async ({ page }) => {
+test("about says what the site is for, over the letter", async ({ page }) => {
   await write(page);
   await dots(page).click();
   await box(page).getByRole("button", { name: "About" }).click();
