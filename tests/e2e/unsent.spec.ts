@@ -578,7 +578,7 @@ async function listen(page: Page) {
 test("a silenced page asks for one touch, and is heard from the start", async ({ page }, info) => {
   const counts = await listen(page);
   await page.goto("/en");
-  const doorstep = button(page, "Tap to begin With soft sound");
+  const doorstep = button(page, "Come sit a while With soft sound");
   await expect(doorstep).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".quiet-links")).toBeHidden();
   await page.waitForTimeout(2500);
