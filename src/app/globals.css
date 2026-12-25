@@ -953,7 +953,7 @@
     position: relative;
     isolation: isolate;
     margin-top: 1.5rem;
-    padding: 1.75rem 1rem 1.5rem;
+    padding: 1.875rem 1rem;
     text-align: center;
   }
   /* Shaded with coloured pencils once its script runs. */
@@ -970,10 +970,6 @@
     line-height: 1.6;
     text-wrap: balance;
     white-space: pre-line;
-  }
-  .saying figcaption {
-    margin-top: 0.625rem;
-    font-size: 0.875rem;
   }
   .call {
     display: flex;

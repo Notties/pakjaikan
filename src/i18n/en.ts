@@ -68,7 +68,6 @@ export const en: Dictionary = {
       "I made it because I wanted a quiet place to stop and rest for a while.",
     ],
     quote: "You don't have to be strong today.\nSitting down is enough.",
-    by: "The maker of Rest a While",
   },
   privacy: {
     heading: "What happens to your letter",

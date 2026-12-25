@@ -26,11 +26,10 @@ export function About({ text }: { text: Dictionary["about"] }) {
       {text.body.map((paragraph) => (
         <p key={paragraph}>{paragraph}</p>
       ))}
-      <figure className="saying">
+      <div className="saying">
         <canvas ref={shade} aria-hidden="true" />
         <blockquote>{text.quote}</blockquote>
-        <figcaption>{text.by}</figcaption>
-      </figure>
+      </div>
     </>
   );
 }

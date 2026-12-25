@@ -42,7 +42,7 @@ export interface Dictionary {
     privacy: string;
   };
   /** What the site is for, and a line from the one who made it. */
-  about: { heading: string; body: string[]; quote: string; by: string };
+  about: { heading: string; body: string[]; quote: string };
   privacy: {
     heading: string;
     sections: { heading: string; body: string[] }[];
