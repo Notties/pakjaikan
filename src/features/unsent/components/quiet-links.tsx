@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { LanguageLink } from "@/components/language-link";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
+import { LanguageChoice } from "./language-choice";
 import { SoundButton } from "./sound-button";
 
 /** Drawn like the speaker: one thin line, a little uneven. */
-const GLOBE = (
+const HEART = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12.1 4.2c4.4.1 7.8 3.5 7.7 7.9-.1 4.3-3.5 7.7-7.9 7.6-4.3-.1-7.7-3.5-7.6-7.8.1-4.3 3.5-7.7 7.8-7.7Z" />
-    <path d="M12.1 4.3c-2.3 2-3.4 4.7-3.3 7.8.1 3 1.2 5.6 3.2 7.5 2.2-2 3.3-4.6 3.3-7.6 0-3.1-1.1-5.7-3.2-7.7ZM4.5 11.9c5 .2 10 .2 15.1 0" />
+    <path d="M12 19c-4.2-2.9-7.3-5.8-7.4-9.2-.1-2.5 1.7-4.3 3.8-4.3 1.6 0 2.9 1 3.7 2.7.7-1.7 2-2.8 3.7-2.7 2.2 0 3.8 1.9 3.7 4.3-.2 3.4-3.2 6.4-7.5 9.2Z" />
   </svg>
 );
 const LOCK = (
@@ -22,15 +21,17 @@ const LOCK = (
 interface Props {
   lang: Lang;
   text: Dictionary["more"];
+  onAbout: () => void;
   onPrivacy: () => void;
 }
 
 /**
  * Three dots, and a small box above them with everything else. Without its
- * scripts the dots lead to a page that has the same things.
+ * scripts the dots lead to the privacy page, which has the other language too.
  */
-export function QuietLinks({ lang, text, onPrivacy }: Props) {
+export function QuietLinks({ lang, text, onAbout, onPrivacy }: Props) {
   const [open, setOpen] = useState(false);
+  const [languages, setLanguages] = useState(false);
   const nav = useRef<HTMLElement>(null);
   const dots = useRef<HTMLAnchorElement>(null);
   const boxId = useId();
@@ -54,6 +55,13 @@ export function QuietLinks({ lang, text, onPrivacy }: Props) {
     };
   }, [open]);
 
+  const leaveFor = (popup: () => void) => {
+    setOpen(false);
+    // The popup gives focus back to where it was, and this box is gone by then.
+    dots.current?.focus();
+    popup();
+  };
+
   return (
     <nav
       ref={nav}
@@ -72,6 +80,7 @@ export function QuietLinks({ lang, text, onPrivacy }: Props) {
         aria-controls={boxId}
         onNavigate={(event) => {
           event.preventDefault();
+          setLanguages(false);
           setOpen(!open);
         }}
       >
@@ -81,16 +90,22 @@ export function QuietLinks({ lang, text, onPrivacy }: Props) {
       </Link>
       <div id={boxId} className="popover" data-open={open || undefined}>
         <SoundButton text={text.sound} />
-        <LanguageLink lang={lang} icon={GLOBE} />
+        <LanguageChoice
+          lang={lang}
+          label={text.language}
+          open={languages}
+          onToggle={() => setLanguages(!languages)}
+        />
+        <button type="button" onClick={() => leaveFor(onAbout)}>
+          {HEART}
+          {text.about}
+        </button>
         <Link
           href={privacy}
           prefetch={false}
           onNavigate={(event) => {
             event.preventDefault();
-            setOpen(false);
-            // The popup gives focus back to where it was, and this box is gone by then.
-            dots.current?.focus();
-            onPrivacy();
+            leaveFor(onPrivacy);
           }}
         >
           {LOCK}

@@ -37,8 +37,12 @@ export interface Dictionary {
     /** Read aloud for the dots, which have no words. */
     label: string;
     sound: { turnOn: string; turnOff: string };
+    language: string;
+    about: string;
     privacy: string;
   };
+  /** Why the site was made, in the words of the one who made it. */
+  about: { heading: string; body: string[]; quote: string; by: string };
   privacy: {
     heading: string;
     sections: { heading: string; body: string[] }[];

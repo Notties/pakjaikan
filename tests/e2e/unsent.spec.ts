@@ -84,6 +84,9 @@ async function openPrivacy(page: Page) {
   await expect(popup(page).getByText("While you write")).toBeVisible();
 }
 
+/** The row in the box that unfolds the languages. */
+const languages = (page: Page) => box(page).getByRole("button", { name: "Language English" });
+
 /** How much of the scene has been drawn on, as a number of pixels. */
 const inkOnScene = (page: Page, from = 0, to = 1) =>
   page.getByTestId("scene").evaluate(
@@ -240,7 +243,8 @@ test("the draft survives a language switch and a look at privacy", async ({ page
   await expect(letter(page)).toHaveValue(LETTER);
 
   await dots(page).click();
-  await page.getByRole("link", { name: "ไทย" }).click();
+  await languages(page).click();
+  await box(page).getByRole("link", { name: "ไทย" }).click();
   await expect(page.getByLabel("เขียนตรงนี้")).toHaveValue(LETTER);
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page).toHaveTitle(/เขียนเรื่องในใจ/);
@@ -265,11 +269,12 @@ test("three dots open a small box right above them", async ({ page }) => {
   await expect(page.locator(".page")).toHaveCSS("opacity", "1");
   for (const thing of [
     box(page).getByRole("button", { name: /^Turn sound/ }),
-    box(page).getByRole("link", { name: "ไทย" }),
+    languages(page),
+    box(page).getByRole("button", { name: "About" }),
     box(page).getByRole("link", { name: "Privacy" }),
   ]) {
     expect((await thing.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await expect(thing.locator("svg")).toBeVisible();
+    await expect(thing.locator("svg").first()).toBeVisible();
   }
 
   await dots(page).click();
@@ -278,6 +283,49 @@ test("three dots open a small box right above them", async ({ page }) => {
   await expect(box(page)).toBeVisible();
   await page.mouse.click(8, 200);
   await expect(box(page)).toBeHidden();
+  await expect(letter(page)).toHaveValue(LETTER);
+});
+
+test("the languages unfold in the box, and fold away again", async ({ page }) => {
+  await arrive(page);
+  await dots(page).click();
+  const thai = box(page).getByRole("link", { name: "ไทย" });
+  const english = box(page).getByRole("button", { name: "English", exact: true });
+  await expect(languages(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(thai).toBeHidden();
+
+  await languages(page).click();
+  await expect(languages(page)).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(A_MOMENT);
+  await expect(english).toHaveAttribute("aria-current", "true");
+  for (const option of [thai, english])
+    expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(box(page)).toBeInViewport({ ratio: 1 });
+
+  // The one in use changes nothing.
+  await english.click();
+  await expect(thai).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe("/en");
+
+  // Closed with the box, and not left open for the next time.
+  await languages(page).click();
+  await dots(page).click();
+  await expect(thai).toBeHidden();
+  await dots(page).click();
+  await expect(box(page)).toBeVisible();
+  await expect(thai).toBeHidden();
+});
+
+test("about says why the site was made, over the letter", async ({ page }) => {
+  await write(page);
+  await dots(page).click();
+  await box(page).getByRole("button", { name: "About" }).click();
+  await expect(box(page)).toBeHidden();
+  await expect(popup(page)).toHaveAccessibleName("Why this place is here");
+  await expect(popup(page).getByRole("blockquote")).toBeVisible();
+  await button(page, "Back to your letter").click();
+  await expect(popup(page)).toHaveCount(0);
+  await expect(dots(page)).toBeFocused();
   await expect(letter(page)).toHaveValue(LETTER);
 });
 
@@ -324,6 +372,8 @@ test("with a keyboard up, the dots stay beside the button", async ({ page }) => 
   expect(more.x + more.width).toBeLessThanOrEqual(letGo.x);
   expect(more.y).toBeGreaterThan(letGo.y - 10);
   await dots(page).click();
+  await languages(page).click();
+  await page.waitForTimeout(A_MOMENT);
   await expect(box(page)).toBeInViewport({ ratio: 1 });
 });
 
@@ -1045,7 +1095,8 @@ test("nothing offers to skip, before or after letting go", async ({ page }) => {
 test("the opening plays once, not again in the other language", async ({ page }) => {
   await arrive(page);
   await dots(page).click();
-  await page.getByRole("link", { name: "ไทย" }).click();
+  await languages(page).click();
+  await box(page).getByRole("link", { name: "ไทย" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page.locator("[data-opening]")).toHaveCount(0);
   await expect(page.getByText("วันนี้เป็นไงบ้าง")).toBeVisible();
@@ -1091,7 +1142,8 @@ test.describe("at night", () => {
   test("it stays dark in the other language", async ({ page }) => {
     await arrive(page);
     await dots(page).click();
-    await page.getByRole("link", { name: "ไทย" }).click();
+    await languages(page).click();
+    await box(page).getByRole("link", { name: "ไทย" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "th");
     await expect(page.locator("html")).toHaveCSS("background-color", "rgb(38, 45, 74)");
   });

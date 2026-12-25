@@ -1,5 +1,20 @@
 import type { Dictionary } from "@/i18n/dictionary";
 
+/** Why the site was made, and a line from the one who made it. */
+export function AboutText({ text }: { text: Dictionary["about"] }) {
+  return (
+    <>
+      {text.body.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+      <figure className="saying">
+        <blockquote>{text.quote}</blockquote>
+        <figcaption>{text.by}</figcaption>
+      </figure>
+    </>
+  );
+}
+
 /** What happens to a letter. Shown in a popup and on its own page. */
 export function PrivacyText({ text }: { text: Dictionary["privacy"] }) {
   return text.sections.map((section) => (

@@ -54,9 +54,20 @@ export const en: Dictionary = {
     another: "Write another letter",
   },
   more: {
-    label: "Sound, language and privacy",
+    label: "Sound, language, about and privacy",
     sound: { turnOn: "Turn sound on", turnOff: "Turn sound off" },
+    language: "Language",
+    about: "About",
     privacy: "Privacy",
+  },
+  about: {
+    heading: "Why this place is here",
+    body: [
+      "Some things want to be said, and there is nobody to say them to. Others don't need an answer. They're just a lot to carry alone.",
+      "So here is a quiet place to sit. Write anything. It doesn't have to be good, and you don't have to send it. Then let it go.",
+    ],
+    quote: "Some days you needn't be strong.\nSitting down is enough.",
+    by: "The maker of Rest a While",
   },
   privacy: {
     heading: "What happens to your letter",

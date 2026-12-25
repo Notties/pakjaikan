@@ -37,9 +37,9 @@ Next.js runs on Node here, not on Bun's runtime, because of an open refresh bug 
 - `src/features/unsent/model` holds the Zustand store. Every action names the stage it may run from.
 - `src/features/unsent/components` holds the page and its three states: `letter`, `release-screen`, `closing`.
 - `src/features/unsent/effects` holds the picture of the letter and the drawn scene.
-- `src/components/about-text` is the privacy and support text. The three dots at the bottom lead to it: privacy
-  opens in a popup over the letter, and both are on
-  a page of its own for direct links and for browsers without JavaScript.
+- `src/components/about-text` is the longer text. The three dots at the bottom lead to it: about and privacy open in a
+  popup over the letter. Privacy and support are also on a page of their own, for direct links and for browsers without
+  JavaScript. The language unfolds in the box above the dots.
 - `src/i18n` holds all copy. Both languages share one type, so a missing string fails the build.
 - `src/app/[lang]` is every page. `/` is a redirect in `next.config.ts` to `/th` or `/en`, by the language of the browser.
 - `src/lib/site` knows the address of the site and every page on it. See Search below.

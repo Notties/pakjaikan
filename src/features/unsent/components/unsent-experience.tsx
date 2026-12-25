@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PrivacyText } from "@/components/about-text";
+import { AboutText, PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
@@ -29,7 +29,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   const stage = useUnsent((state) => state.stage);
   const { finishRelease } = useUnsent.getState();
   const [quiet, setQuiet] = useState(false);
-  const [readsPrivacy, setReadsPrivacy] = useState(false);
+  const [reads, setReads] = useState<"about" | "privacy" | null>(null);
   const main = useRef<HTMLElement>(null);
   const name = useRef<HTMLSpanElement>(null);
   const { stage: opening, start } = useOpening(name);
@@ -56,7 +56,12 @@ export function UnsentExperience({ lang, dict }: Props) {
   };
 
   const links = (
-    <QuietLinks lang={lang} text={dict.more} onPrivacy={() => setReadsPrivacy(true)} />
+    <QuietLinks
+      lang={lang}
+      text={dict.more}
+      onAbout={() => setReads("about")}
+      onPrivacy={() => setReads("privacy")}
+    />
   );
 
   return (
@@ -87,13 +92,17 @@ export function UnsentExperience({ lang, dict }: Props) {
           {stage === "closing" && <Closing text={dict.closing} links={links} />}
         </main>
       </div>
-      {readsPrivacy && (
+      {reads && (
         <Popup
-          title={dict.privacy.heading}
+          title={dict[reads].heading}
           close={dict.closePopup}
-          onClosed={() => setReadsPrivacy(false)}
+          onClosed={() => setReads(null)}
         >
-          <PrivacyText text={dict.privacy} />
+          {reads === "about" ? (
+            <AboutText text={dict.about} />
+          ) : (
+            <PrivacyText text={dict.privacy} />
+          )}
         </Popup>
       )}
     </>
