@@ -953,7 +953,7 @@
     position: relative;
     isolation: isolate;
     margin-top: 1.5rem;
-    padding: 1.875rem 1rem;
+    padding: 1.875rem 0.5rem;
     text-align: center;
   }
   /* Shaded with coloured pencils once its script runs. */
@@ -970,6 +970,26 @@
     line-height: 1.6;
     text-wrap: balance;
     white-space: pre-line;
+  }
+  .maker {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin: 0.25rem auto 0;
+    padding: 0 1rem;
+    font-family: var(--font-hand);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .maker svg {
+    width: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .call {
     display: flex;

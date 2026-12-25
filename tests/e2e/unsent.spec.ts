@@ -329,6 +329,13 @@ test("about says why the site was made, over the letter", async ({ page }) => {
     return data.filter((value, i) => i % 4 === 3 && value > 40).length / (data.length / 4);
   });
   expect(shaded).toBeGreaterThan(0.3);
+  // A link that opened here would take the letter with it.
+  const maker = popup(page).getByRole("link", { name: /^GitHub/ });
+  await expect(maker).toHaveAttribute("href", "https://github.com/Notties");
+  await expect(maker).toHaveAttribute("target", "_blank");
+  await expect(maker).toHaveAttribute("rel", /noopener/);
+  // Its own size, while the popup may still be growing to full size.
+  expect(await maker.evaluate((link: HTMLElement) => link.offsetHeight)).toBeGreaterThanOrEqual(44);
   await button(page, "Back to your letter").click();
   await expect(popup(page)).toHaveCount(0);
   await expect(dots(page)).toBeFocused();

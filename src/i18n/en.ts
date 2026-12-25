@@ -65,9 +65,10 @@ export const en: Dictionary = {
     body: [
       "Rest a While is a place to write what's on your mind, especially the things you don't know who to tell.",
       "When you're done, let it go and the words disappear. This site doesn't send them to anyone or keep them.",
-      "I made it because I wanted a quiet place to stop and rest for a while.",
+      "I made it because I wanted us to have a quiet place to stop by and rest.",
     ],
-    quote: "You don't have to be strong today.\nSitting down is enough.",
+    quote: "Flowers don't bloom every day.\nNeither do we.",
+    newTab: "opens in a new tab",
   },
   privacy: {
     heading: "What happens to your letter",

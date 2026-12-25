@@ -11,6 +11,9 @@ export const SITE_URL = new URL(
     (vercel ? `https://${vercel}` : "http://localhost:3000"),
 );
 
+/** Where the maker is. The repository itself is private, so this is the profile. */
+export const GITHUB = "https://github.com/Notties";
+
 /** Every page there is, after its language. */
 export const PATHS = ["", "/privacy"] as const;
 export type Path = (typeof PATHS)[number];
