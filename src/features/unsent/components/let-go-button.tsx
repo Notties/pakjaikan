@@ -2,29 +2,19 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { PencilLine } from "@/components/pencil-line";
 import type { Dictionary } from "@/i18n/dictionary";
 import { clamp } from "../effects/math";
-import { steady } from "../effects/scene/pencil";
+import { prefersReducedMotion } from "../effects/motion";
+import { useSky } from "../effects/sky";
+import { createWaterColour, SPILL, type WaterColour } from "../effects/water-colour";
 
 /** Seconds to hold before the letter goes, and to settle back after lifting. */
 const HOLD = 2.6;
 const SETTLE = 0.9;
 /** Milliseconds. A shorter press is a tap, which asks instead. */
 const TAP = 320;
+/** After the first letter, before the colour is got ready. */
+const SETTLES = 400;
 /** A second tap sooner than this is a double tap, not an answer. */
 const DOUBLE_TAP = 450;
-
-/** Up and down strokes from left to right, as someone would colour it in. */
-function scribble(gap: number, slant: number) {
-  let path = "";
-  for (let x = -slant; x < 200 + slant; x += gap) {
-    const at = x + (steady(x * 2.7) - 0.5) * 3;
-    path += `${path ? "L" : "M"}${at.toFixed(1)} 58L${(at + slant).toFixed(1)} 2`;
-  }
-  return path;
-}
-const STROKES = [
-  { path: scribble(6.5, 27), color: "var(--color-scribble)", width: 7 },
-  { path: scribble(9, 27), color: "var(--color-scribble-deep)", width: 3 },
-];
 
 /** Android only: iPhones do not let a web page vibrate. */
 function buzz(milliseconds: number) {
@@ -33,6 +23,28 @@ function buzz(milliseconds: number) {
   } catch {
     // Some browsers refuse. The hold works without it.
   }
+}
+
+/** The button goes with the letter. What it showed fades where it was. */
+function leaveBehind(button: HTMLElement) {
+  const { left, top, width, height } = button.getBoundingClientRect();
+  const shadow = document.createElement("div");
+  shadow.className = `${button.className} left-behind`;
+  shadow.setAttribute("aria-hidden", "true");
+  shadow.toggleAttribute("data-washed", true);
+  shadow.append(...Array.from(button.childNodes, (child) => child.cloneNode(true)));
+  Object.assign(shadow.style, {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
+  const drawn = button.querySelector("canvas");
+  if (drawn?.width) shadow.querySelector("canvas")?.getContext("2d")?.drawImage(drawn, 0, 0);
+  document.body.append(shadow);
+  shadow.addEventListener("animationend", (event) => {
+    if (event.target === shadow) shadow.remove();
+  });
 }
 
 interface Props {
@@ -57,7 +69,9 @@ export function LetGoButton({
   onRelease,
 }: Props) {
   const [holding, setHolding] = useState(false);
-  const fill = useRef<SVGSVGElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const colour = useRef<WaterColour>(null);
   const hold = useRef({
     down: false,
     amount: 0,
@@ -74,6 +88,28 @@ export function LetGoButton({
     return () => cancelAnimationFrame(current.frame);
   }, []);
 
+  /** Made once there is something to let go, or at the latest by the press. */
+  const getColour = () => {
+    if (!button.current || !canvas.current) return null;
+    colour.current ??= createWaterColour(
+      canvas.current,
+      { width: button.current.offsetWidth, height: button.current.offsetHeight },
+      prefersReducedMotion(),
+    );
+    return colour.current;
+  };
+  useEffect(() => {
+    if (disabled) return;
+    const timer = setTimeout(getColour, SETTLES);
+    return () => clearTimeout(timer);
+  }, [disabled]);
+
+  const letGo = () => {
+    buzz(32);
+    if (button.current && !prefersReducedMotion()) leaveBehind(button.current);
+    onRelease();
+  };
+
   const setHeld = (value: boolean) => {
     hold.current.down = value;
     setHolding(value);
@@ -86,7 +122,7 @@ export function LetGoButton({
       const dt = clamp((now - state.last) / 1000, 0, 0.05);
       state.last = now;
       state.amount = clamp(state.amount + (state.down ? dt / HOLD : -dt / SETTLE));
-      fill.current?.style.setProperty("--rest", `${1 - state.amount}`);
+      getColour()?.paint(state.amount, useSky.getState().night);
       onHold(state.amount);
 
       if (state.down && now > state.nextBuzz) {
@@ -94,9 +130,8 @@ export function LetGoButton({
         buzz(2 + state.amount ** 2 * 9);
       }
       if (state.amount >= 1) {
-        buzz(32);
         setHeld(false);
-        onRelease();
+        letGo();
       } else if (state.down || state.amount > 0) {
         state.frame = requestAnimationFrame(beat);
       }
@@ -112,6 +147,10 @@ export function LetGoButton({
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     state.startedAt = event.timeStamp;
+    if (!state.amount) {
+      const { left, width } = event.currentTarget.getBoundingClientRect();
+      getColour()?.start((event.clientX - left) / width);
+    }
     state.nextBuzz = 0;
     setHeld(true);
     run();
@@ -132,16 +171,18 @@ export function LetGoButton({
       state.askedAt = event.timeStamp;
       onAsk();
     } else if (event.timeStamp - state.askedAt > DOUBLE_TAP) {
-      buzz(32);
-      onRelease();
+      letGo();
     }
   };
 
+  const says = holding ? text.holding : asking ? text.confirm : text.release;
+
   return (
     <button
+      ref={button}
       type="button"
       className="button let-go"
-      data-held={holding || undefined}
+      data-washed={holding || undefined}
       disabled={disabled}
       onPointerDown={press}
       onPointerUp={lift}
@@ -149,24 +190,14 @@ export function LetGoButton({
       onContextMenu={(event) => event.preventDefault()}
       onClick={click}
     >
-      <svg
-        ref={fill}
-        className="scribble"
-        viewBox="0 0 200 60"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {STROKES.map(({ path, color, width }) => (
-          <path
-            key={color}
-            d={path}
-            pathLength={1}
-            stroke={color}
-            strokeWidth={width}
-          />
+      <canvas ref={canvas} className="wash" style={{ inset: -SPILL }} aria-hidden="true" />
+      <span className="says">
+        {[text.release, text.holding, text.confirm].map((words) => (
+          <span key={words} aria-hidden={words !== says}>
+            {words}
+          </span>
         ))}
-      </svg>
-      <span>{holding ? text.holding : asking ? text.confirm : text.release}</span>
+      </span>
       <PencilLine />
     </button>
   );

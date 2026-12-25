@@ -61,8 +61,6 @@
   --color-soft-ink: #5b5a61;
   --color-question: #605f67;
   --color-caret: #5f8a72;
-  --color-scribble: #c6d8c2;
-  --color-scribble-deep: #a6c2a5;
 
   --font-main: "Anuphan", system-ui, sans-serif;
   --font-hand: "Mali", "Anuphan", system-ui, sans-serif;
@@ -121,8 +119,6 @@
     --color-soft-ink: #d6d9e6;
     --color-question: #dcdeea;
     --color-caret: #a9cdb4;
-    --color-scribble: #46607a;
-    --color-scribble-deep: #5c7a8e;
     color-scheme: only dark;
   }
 
@@ -450,6 +446,9 @@
     font-size: 0.90625rem;
     line-height: 1.5rem;
   }
+  .fades-in {
+    animation: fade-in 600ms ease-out;
+  }
   .under[data-asking] .quiet-links {
     visibility: hidden;
   }
@@ -493,21 +492,39 @@
     opacity: 0;
     cursor: text;
   }
-  /* Coloured in from left to right for as long as the button is held. */
-  .scribble {
+  /* Water colour that spreads behind the words while the button is held. */
+  .wash {
     position: absolute;
-    inset: 0;
     z-index: -1;
-    width: 100%;
-    height: 100%;
-    border-radius: 0.5rem;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    width: calc(100% + 56px);
+    max-width: none;
+    height: calc(100% + 56px);
+    pointer-events: none;
   }
-  .scribble path {
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: calc(var(--rest, 1) * 1.02);
+  .let-go .pencil-line {
+    transition: opacity 600ms;
+  }
+  .let-go[data-washed] .pencil-line {
+    opacity: 0;
+  }
+  /* All that it can say is there, so the words change without a jump. */
+  .says {
+    display: grid;
+    place-items: center;
+  }
+  .says > span {
+    grid-area: 1 / 1;
+    transition: opacity 420ms;
+  }
+  .says > [aria-hidden="true"] {
+    opacity: 0;
+  }
+  .left-behind {
+    position: fixed;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: fade-out 1.1s ease-in-out forwards;
   }
 
   .button-small {

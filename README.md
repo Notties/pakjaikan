@@ -7,7 +7,7 @@ It is one page with two friends on a bench and a cat beside them, drawn in penci
 day it is white paper with a tree, and the cat wanders about, chases a butterfly and naps. At night, by the clock of the
 device, it is dark blue, a street lamp stands where the tree was, and the cat is asleep. An empty letter is open when
 you arrive, with a small pencil waiting beside it that writes along with you. She rests her head on his shoulder while
-you write. Hold the button to colour it in, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
+you write. Hold the button until water colour has spread behind it, and the words turn into birds and fly away. A tap or the keyboard works too, and asks once
 first.
 
 ## Run it
@@ -124,7 +124,8 @@ scrolls, and older lines fade towards the top. They come back when someone scrol
 
 ### Letting go
 
-Holding the button for 2.6 seconds lets the letter go. Flowers open along the ground meanwhile and their petals rise
+Holding the button for 2.6 seconds lets the letter go. `effects/water-colour` spreads a pale green and blue wash behind
+it from under the finger, and lifting early draws it back. Flowers open along the ground meanwhile and their petals rise
 past the words; by night some of them are small lights. Lifting early closes them again. After a tap or a key they open
 as the letter leaves.
 

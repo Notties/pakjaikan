@@ -270,7 +270,7 @@ export function Letter({ text, links, ready, onWrite }: Props) {
           />
         </div>
         <div className="note">
-          <p role="status">{warn && text.warning}</p>
+          <p role="status">{warn && <span className="fades-in">{text.warning}</span>}</p>
           {showCount && !warn && (
             <p id={countId}>
               {left > 0

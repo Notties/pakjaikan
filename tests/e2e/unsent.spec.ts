@@ -394,6 +394,28 @@ const caret = (page: Page) =>
     return { shows, x, y };
   });
 
+test("water colour spreads behind the button, and nothing of it stays", async ({ page }) => {
+  await arrive(page);
+  await letter(page).fill(LETTER);
+  const wet = () =>
+    page.locator("button .wash").evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+      return data.filter((value, i) => i % 4 === 3 && value > 40).length / (width * height);
+    });
+  await button(page, "Hold to let go").hover();
+  await page.mouse.down();
+  await expect.poll(wet).toBeGreaterThan(0.25);
+  await page.mouse.up();
+  await expect.poll(wet).toBe(0);
+
+  await button(page, "Hold to let go").hover();
+  await page.mouse.down();
+  await expect(letter(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator(".left-behind")).toHaveCount(0);
+});
+
 test("a pencil waits beside the question, then after the last word", async ({ page }) => {
   await arrive(page);
   const question = (await page.getByText("How was your day?").boundingBox())!;
