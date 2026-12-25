@@ -138,10 +138,10 @@ export type Instrument = { pitch: number; buffer: AudioBuffer }[];
 
 /** Every fourth note is made. Those between are played a little faster or slower. */
 async function makeInstrument(from: number, to: number, how: (pitch: number) => Strike) {
-  const made: Instrument = [];
-  for (let pitch = from; pitch <= to; pitch += 4)
-    made.push({ pitch, buffer: await strike(pitch, how(pitch)) });
-  return made;
+  const pitches = Array.from({ length: Math.floor((to - from) / 4) + 1 }, (_, i) => from + i * 4);
+  return Promise.all(
+    pitches.map(async (pitch) => ({ pitch, buffer: await strike(pitch, how(pitch)) })),
+  );
 }
 
 async function makeParts() {

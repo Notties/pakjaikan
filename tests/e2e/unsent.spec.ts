@@ -36,7 +36,11 @@ const closing = (page: Page) =>
  * changes size cuts it short, so that is what most tests do.
  */
 async function pastOpening(page: Page) {
-  await expect(page.locator("[data-opening=waiting]")).toHaveCount(0);
+  await expect(page.locator("[data-opening=waiting]")).toHaveCount(0, { timeout: 15_000 });
+  if (await page.locator("[data-opening=asking]").count()) {
+    await page.locator(".doorstep").click();
+    await expect(page.locator(":is([data-opening=asking], [data-opening=waiting])")).toHaveCount(0);
+  }
   const size = page.viewportSize()!;
   if (await page.locator("[data-opening]").count())
     await page.setViewportSize({ ...size, height: size.height - 1 });
@@ -571,15 +575,50 @@ async function listen(page: Page) {
     );
 }
 
-test("sound comes with the first key, and can be turned off", async ({ page }) => {
+test("a silenced page asks for one touch, and is heard from the start", async ({ page }, info) => {
   const counts = await listen(page);
-  await arrive(page);
-  await expect.poll(async () => (await counts()).contexts, { timeout: 20_000 }).toBe(1);
+  await page.goto("/en");
+  const doorstep = button(page, "Tap to begin With soft sound");
+  await expect(doorstep).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".quiet-links")).toBeHidden();
   await page.waitForTimeout(2500);
-  // Wind and crickets are there, but nothing plays them yet.
+  // It waits, and nothing but wind and crickets is ready behind it.
+  await expect(doorstep).toBeVisible();
   expect((await counts()).sounds).toBeLessThan(5);
 
-  await letter(page).press("a");
+  // Anywhere will do, and so will the keyboard.
+  if (info.project.name === "phone") await page.touchscreen.tap(40, 90);
+  else await page.keyboard.press("Enter");
+  await expect(page.locator("[data-opening=playing]")).toBeVisible();
+  await expect(doorstep).toHaveCount(0);
+  await expect.poll(async () => (await counts()).sounds).toBeGreaterThan(12);
+  await expect(page.locator("[data-opening]")).toHaveCount(0, { timeout: 15_000 });
+  expect((await counts()).contexts).toBe(1);
+  await dots(page).click();
+  await expect(button(page, "Turn sound off")).toBeVisible();
+});
+
+test("a page that may play by itself asks for nothing", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.locator("[data-opening=playing]")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(".doorstep")).toHaveCount(0);
+});
+
+test("without any sound the opening still plays", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class {
+      constructor() {
+        throw new Error("Not allowed");
+      }
+    } as unknown as typeof AudioContext;
+  });
+  await page.goto("/en");
+  await expect(page.locator("[data-opening=playing]")).toBeVisible({ timeout: 15_000 });
+});
+
+test("sound answers a key, and can be turned off", async ({ page }) => {
+  const counts = await listen(page);
+  await arrive(page);
   // A busy computer takes a moment to make its sounds.
   await expect(async () => {
     const { sounds } = await counts();
@@ -634,9 +673,11 @@ test("the pencil is heard even where workers are not allowed", async ({ page }) 
   }).toPass({ timeout: 20_000 });
 });
 
-test("a first press on the dots starts the sound, and offers to turn it off", async ({ page }) => {
+test("with reduced motion nothing asks, and a first press starts the sound", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await listen(page);
   await arrive(page);
+  await expect(page.locator(".doorstep")).toHaveCount(0);
   await dots(page).click();
   await expect(button(page, "Turn sound off")).toBeVisible();
 });

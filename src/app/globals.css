@@ -229,6 +229,56 @@
       animation: unreachable 15s;
     }
   }
+  .page[data-opening="asking"]
+    :is(.wordmark, .invitation p, .aside, .quiet-links, .writing) {
+    visibility: hidden;
+  }
+  /* Covers the page, so a touch anywhere will do. */
+  .doorstep {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: none;
+    place-content: center;
+    justify-items: center;
+    gap: 0.875rem;
+    /* Gone by itself if the script never arrives. */
+    animation: fade-out 600ms 15s forwards;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .doorstep:disabled {
+    pointer-events: none;
+  }
+  .doorstep-words {
+    position: relative;
+    min-width: 9.5rem;
+    min-height: 3.25rem;
+    padding: 0 1.375rem;
+    font-family: var(--font-hand);
+    font-size: 1.25rem;
+    line-height: 2.4;
+    text-align: center;
+  }
+  .doorstep small {
+    min-height: 1.6em;
+    color: var(--color-soft-ink);
+    font-size: 0.90625rem;
+  }
+  .doorstep[data-ready] {
+    animation: fade-in 700ms;
+  }
+  .doorstep path {
+    stroke-dasharray: 172;
+    animation: line-out 1.9s 350ms ease-in-out infinite backwards;
+  }
+  .doorstep[data-ready] path {
+    animation: none;
+  }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .doorstep {
+      display: grid;
+    }
+  }
   .page[data-opening="playing"] .wordmark {
     position: relative;
     z-index: 1;
@@ -904,6 +954,19 @@
   from,
   to {
     visibility: hidden;
+  }
+}
+/* A line that is drawn, and then leaves the way it came. */
+@keyframes line-out {
+  from {
+    stroke-dashoffset: 172;
+  }
+  50%,
+  60% {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -172;
   }
 }
 @keyframes fade-out {

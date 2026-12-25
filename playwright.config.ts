@@ -6,7 +6,11 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   reporter: "list",
-  use: { baseURL },
+  use: {
+    baseURL,
+    // The opening plays at once. Tests that need a silenced page make one.
+    launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
+  },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },

@@ -9,6 +9,8 @@ export interface Dictionary {
     imageAlt: string;
   };
   /** Names the button that turns the scratch of the pencil on and off. */
+  /** Before the opening, where the browser wants a touch before it plays sound. */
+  doorstep: { start: string; sound: string };
   letter: {
     /** Says what the page is for. Heard and searched, not seen. */
     heading: string;

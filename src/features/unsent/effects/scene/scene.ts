@@ -20,7 +20,7 @@ import { drawGuest, invite, isFlying, stepGuest } from "./guest";
 import { newLife } from "./life";
 import { createMeadow, type View } from "./meadow";
 import { drawLamplight, drawSleep, drawStars } from "./night";
-import { createOpening, drawNearCat, type Opening } from "./opening";
+import { createOpening, type Cue, drawNearCat, type Opening } from "./opening";
 import { comeCloser, drawPair, stepPair } from "./pair";
 import { newSheet } from "./pencil";
 import { draw, drawRound, dropSheet, hasSheets, loadSheets, SHEETS, warmSheets } from "./pictures";
@@ -62,9 +62,17 @@ export interface Scene {
   /**
    * Plays the opening, which ends in `name`. Returns false when there is no
    * room for it, or no drawings yet. `onInvite` runs when the question may
-   * show, and `onCut` when something ends it before that is over.
+   * show, `onCue` when there is something to hear, and `onCut` when something
+   * ends it before that is over.
    */
-  open: (name: HTMLElement, on: { onInvite: () => void; onCut: () => void }) => boolean;
+  open: (
+    name: HTMLElement,
+    on: { onInvite: () => void; onCue: (cue: Cue) => void; onCut: () => void },
+  ) => boolean;
+  /** Keeps everyone out of sight until the opening, or until this is called again. */
+  setVeiled: (veiled: boolean) => void;
+  /** Whether the opening could play now. */
+  canOpen: () => boolean;
 }
 
 let current: Scene | null = null;
@@ -104,6 +112,7 @@ export function startScene(
 
   /** How clearly the scene shows, once its drawings are here. */
   let presence = 0;
+  let veiled = false;
   let held = 0;
   let together = false;
   let words: number | null = null;
@@ -298,7 +307,7 @@ export function startScene(
     starlight = toward(starlight, night ? (words === null && !leaving ? 1 : 0.2) : 0, 1.6);
     // The other picture waits for its drawings before it comes.
     if (isHere()) {
-      presence = clamp(presence + dt / APPEARS);
+      if (!veiled) presence = clamp(presence + dt / APPEARS);
       dark = clamp(dark + (night ? dt : -dt) / DUSK_FALLS);
       if (dark === 0 || dark === 1) spare = null;
     }
@@ -500,11 +509,18 @@ export function startScene(
         if (leaving === mine) leaving = null;
       };
     },
-    open(name, { onInvite, onCut }) {
+    setVeiled(value) {
+      veiled = value;
+    },
+    canOpen() {
       const { now, near } = sheetsOf(night);
-      if (still || opening || !hasRoom() || !hasSheets([...now, near])) return false;
+      return !still && !opening && hasRoom() && hasSheets([...now, near]);
+    },
+    open(name, { onInvite, onCue, onCut }) {
+      if (!scene.canOpen()) return false;
       dark = night ? 1 : 0;
-      opening = { play: createOpening(life, view, night, name, onInvite), onCut };
+      veiled = false;
+      opening = { play: createOpening(life, view, night, name, { onInvite, onCue }), onCut };
       return true;
     },
   };

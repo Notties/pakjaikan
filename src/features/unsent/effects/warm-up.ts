@@ -9,11 +9,8 @@ export function warmUp() {
   const work = () => {
     // A font that does not come is replaced by the next one in the list.
     document.fonts.forEach((font) => void font.load().catch(() => {}));
-    try {
-      readySound();
-    } catch {
-      // The page works the same without sound.
-    }
+    // The page works the same without sound.
+    void readySound();
   };
   if (!("requestIdleCallback" in window)) {
     const timer = setTimeout(work, 600);

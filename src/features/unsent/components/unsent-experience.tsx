@@ -8,6 +8,7 @@ import type { Dictionary } from "@/i18n/dictionary";
 import { soundWithFirstTouch } from "../effects/sound/sound";
 import { useUnsent } from "../model/unsent.store";
 import { Closing } from "./closing";
+import { Doorstep } from "./doorstep";
 import { Letter } from "./letter";
 import { Popup } from "./popup";
 import { QuietLinks } from "./quiet-links";
@@ -31,7 +32,7 @@ export function UnsentExperience({ lang, dict }: Props) {
   const [readsPrivacy, setReadsPrivacy] = useState(false);
   const main = useRef<HTMLElement>(null);
   const name = useRef<HTMLSpanElement>(null);
-  const opening = useOpening(name);
+  const { stage: opening, start } = useOpening(name);
   const shownStage = useRef(stage);
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -65,6 +66,9 @@ export function UnsentExperience({ lang, dict }: Props) {
         data-quiet={quiet || undefined}
         data-opening={opening === "over" ? undefined : opening}
       >
+        {(opening === "waiting" || opening === "asking") && (
+          <Doorstep text={dict.doorstep} ready={opening === "asking"} onStart={start} />
+        )}
         <SiteHeader name={dict.name} nameRef={name} />
         <main ref={main} className="page-main">
           <h1 className="sr-only">{dict.letter.heading}</h1>

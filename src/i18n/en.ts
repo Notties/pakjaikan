@@ -15,6 +15,7 @@ export const en: Dictionary = {
     },
     imageAlt: "Two friends on a bench beside a tree, with a cat on the grass, drawn in pencil",
   },
+  doorstep: { start: "Tap to begin", sound: "With soft sound" },
   letter: {
     heading: "Write a letter you won't send, then let it go",
     label: "Your letter",

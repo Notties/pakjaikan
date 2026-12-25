@@ -1,5 +1,6 @@
 import { between, clamp } from "../math";
 import { type Mark, neverTheSame } from "./lead";
+import { createOpeningSounds } from "./opening-sounds";
 import { hertz, type Instrument, type Parts } from "./parts";
 
 /** Eight slow chords in F. By night they sink to D flat. */
@@ -198,6 +199,42 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
     }
   };
 
+  /* --- Wings and the pencil ----------------------------------------------- */
+
+  const flap = (at: number, loud: number, tone: number, pan: number) => {
+    const wing = new AudioBufferSourceNode(context, { buffer: noise });
+    const level = new GainNode(context, { gain: 0 });
+    level.gain.setValueAtTime(0, at);
+    level.gain.linearRampToValueAtTime(loud, at + 0.035);
+    level.gain.linearRampToValueAtTime(0, at + 0.1);
+    wing
+      .connect(new BiquadFilterNode(context, { type: "bandpass", frequency: tone, Q: 0.8 }))
+      .connect(level)
+      .connect(new StereoPannerNode(context, { pan }))
+      .connect(touch);
+    wing.start(at, between(0, 9), 0.12);
+  };
+
+  let hand = 0;
+  const next = neverTheSame();
+  const stroke = (mark: Mark, press: number, loud: number, at = 0) => {
+    const all = parts.lead[mark];
+    // The hand moves along the line instead of jumping about.
+    hand = mark === "line" ? -0.3 : clamp(hand + between(-0.08, 0.11), -0.35, 0.35);
+    const source = new AudioBufferSourceNode(context, {
+      buffer: all[next(mark, all.length)],
+      playbackRate: between(0.9, 1.12),
+    });
+    source
+      .connect(new BiquadFilterNode(context, { type: "lowpass", frequency: between(1950, 2650), Q: 0 }))
+      // A lighter hand is a duller one too.
+      .connect(new BiquadFilterNode(context, { type: "highshelf", frequency: 2600, gain: (press - 1) * 12 }))
+      .connect(new GainNode(context, { gain: LEAD * press * loud }))
+      .connect(new StereoPannerNode(context, { pan: hand }))
+      .connect(paper);
+    source.start(at);
+  };
+
   /* --- What happens by itself, and what answers a hand -------------------- */
 
   let nextChord = 0;
@@ -205,10 +242,15 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
   let nextSong = context.currentTime + 2.5;
   let held = 0;
   let climbed = 0;
-  let hand = 0;
-  const next = neverTheSame();
+  const openingSounds = createOpeningSounds(context, {
+    parts, near: paper, touch, far, play, flap, sing: (at) => !night && sing(at),
+    chord: () => sounding,
+    stroke: (at, loud) => stroke("letter", between(0.7, 1), loud, at),
+  });
 
   return {
+    /** What is heard with the opening. */
+    open: openingSounds,
     /** Everything comes and goes with this. */
     volume: out.gain,
     /** Plans what happens before `until`. Call it now and then. */
@@ -237,22 +279,7 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
     },
     /** Soft lead on paper, a hand that moves on, or a rubber. */
     write(mark: Mark) {
-      const all = parts.lead[mark];
-      const press = between(0.7, 1.1);
-      // The hand moves along the line instead of jumping about.
-      hand = mark === "line" ? -0.3 : clamp(hand + between(-0.08, 0.11), -0.35, 0.35);
-      const source = new AudioBufferSourceNode(context, {
-        buffer: all[next(mark, all.length)],
-        playbackRate: between(0.9, 1.12),
-      });
-      source
-        .connect(new BiquadFilterNode(context, { type: "lowpass", frequency: between(1950, 2650), Q: 0 }))
-        // A lighter hand is a duller one too.
-        .connect(new BiquadFilterNode(context, { type: "highshelf", frequency: 2600, gain: (press - 1) * 12 }))
-        .connect(new GainNode(context, { gain: LEAD * press * (mark === "letter" ? 1 : 0.5) }))
-        .connect(new StereoPannerNode(context, { pan: hand }))
-        .connect(paper);
-      source.start();
+      stroke(mark, between(0.7, 1.1), mark === "letter" ? 1 : 0.5);
     },
     /** Small notes climb as the flowers open. */
     hold(amount: number) {
@@ -278,20 +305,12 @@ export function createSoundscape(context: AudioContext, parts: Parts, startsAtNi
       });
       for (let i = 0; i < WINGS; i++) {
         const along = i / WINGS;
-        const at = now + 0.5 + along * 3.6 + between(0, 0.07);
-        const loud = 0.09 * Math.sin(Math.PI * Math.min(1, along * 1.1 + 0.08));
-        const wing = new AudioBufferSourceNode(context, { buffer: noise });
-        const level = new GainNode(context, { gain: 0 });
-        level.gain.setValueAtTime(0, at);
-        level.gain.linearRampToValueAtTime(loud, at + 0.035);
-        level.gain.linearRampToValueAtTime(0, at + 0.1);
-        const pan = clamp(-0.5 + along * 1.2 + between(-0.2, 0.2), -1, 1);
-        wing
-          .connect(new BiquadFilterNode(context, { type: "bandpass", frequency: 700 + along * 700, Q: 0.8 }))
-          .connect(level)
-          .connect(new StereoPannerNode(context, { pan }))
-          .connect(touch);
-        wing.start(at, between(0, 9), 0.12);
+        flap(
+          now + 0.5 + along * 3.6 + between(0, 0.07),
+          0.09 * Math.sin(Math.PI * Math.min(1, along * 1.1 + 0.08)),
+          700 + along * 700,
+          clamp(-0.5 + along * 1.2 + between(-0.2, 0.2), -1, 1),
+        );
       }
     },
   };

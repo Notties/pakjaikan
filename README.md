@@ -87,9 +87,15 @@ colours. When it turns, the other drawings are loaded and one picture fades into
 `effects/scene/opening` starts close to the cat, with a butterfly by day or a firefly by night on its nose. It sneezes,
 the view steps back, and birds fly in and become the name. `use-opening` plays it once each time the site is loaded,
 because nothing is remembered. Nothing can be written or pressed until it is over, because the owner asked for that, and
-there is no skip button for the same reason. It waits up to six seconds for its drawings, and without them the page just
-opens. If the scripts never come, the page shows itself after fifteen seconds. Turning the phone or changing the window
-ends it. It does not play with reduced motion, or without room for the bench.
+there is no skip button for the same reason. A line draws itself while the page loads. It waits up to six seconds for
+its drawings, and without them the page just opens. If the scripts never come, the page shows itself after fifteen
+seconds. Turning the phone or changing the window ends it. It does not play with reduced motion, or without room for the
+bench.
+
+The opening is heard too: `CUES` in it says when, and `sound/opening-sounds` what. Browsers keep a page silent until
+someone touches it, on a first visit and usually after a refresh as well, and no code can change that. So once
+everything has loaded, `components/doorstep` asks for one touch anywhere, and picture and sound start together. Where
+the browser lets the page play by itself, nothing is asked.
 
 ### The pencil
 
@@ -101,14 +107,14 @@ the browser's boxes. With reduced motion, or without a canvas, the browser's own
 
 ### Sound
 
-`effects/sound` has wind, birds by day, crickets by night, and soft chords far behind them. It also answers:
-soft lead draws each letter, a hand slides over the paper for spaces and new lines, a rubber takes letters away, notes
-climb while the button is held, and wings pass as the words leave. `lead` makes many of each stroke and never repeats one
-heard lately. It is told only that something was written, not what. `samples` makes wind, echo and crickets too, all in a worker so the
-drawing never waits, and `parts` adds the notes. All of it comes from
-tones and noise, so nothing is downloaded, and `soundscape` plays it. Sound is on by default, but most
-browsers keep a page silent until someone touches it, so it fades in with the first touch or key. A choice above the three dots turns it off, and
-nothing remembers that: the next visit starts with sound again.
+`effects/sound` has wind, birds by day, crickets by night, and soft chords far behind them. It also answers: soft lead
+draws each letter, a hand slides over the paper for spaces and new lines, a rubber takes letters away, notes climb while
+the button is held, and wings pass as the words leave. `lead` makes many of each stroke and never repeats one heard
+lately. It is told only that something was written, not what. `samples` makes wind, echo and crickets too, all in a
+worker so the drawing never waits, and `parts` adds the notes. All of it comes from tones and noise, so nothing is
+downloaded, and `soundscape` plays it. Sound is on by default and starts with the opening. Without an opening it fades
+in with the first touch or key. A choice above the three dots turns it off, and nothing remembers that: the next visit
+starts with sound again.
 
 ### A long letter
 

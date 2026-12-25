@@ -16,6 +16,21 @@ const INVITES = 7.6;
 const ENDS = 9;
 const BIRDS = 30;
 
+/** What can be heard as it happens, and when. */
+const CUES = {
+  day: [
+    [0, "starts"], [0.25, "flutters"], [1.62, "lands"], [2.35, "tickles"], [SNEEZES - 0.03, "sneezes"],
+    [3.35, "widens"], [3.75, "grows"], [BIRDS_LAND - 2, "gathers"], [BIRDS_LAND, "spells"],
+    [7.2, "settles"], [INVITES + 0.05, "asks"],
+  ],
+  night: [
+    [0, "starts"], [0.25, "glows"], [1.7, "lands"], [2.16, "flicks"], [2.51, "flicks"],
+    [2.95, "drifts"], [3, "widens"], [BIRDS_LAND - 2, "gathers"], [5, "lights"], [BIRDS_LAND, "spells"],
+    [7.2, "settles"], [INVITES + 0.05, "asks"],
+  ],
+} as const;
+export type Cue = (typeof CUES)["day" | "night"][number][1];
+
 /** Up close the cat is kept larger than it is shown. */
 const NEAR_SIZE = (CAT_SIZE * 0.5) / (3 * 0.62);
 const TALL = CAT_SIZE * 128.73;
@@ -136,7 +151,7 @@ export function createOpening(
   view: View,
   night: boolean,
   name: HTMLElement,
-  onInvite: () => void,
+  { onInvite, onCue }: { onInvite: () => void; onCue: (cue: Cue) => void },
 ) {
   const { left, top, scale, width, height } = view;
   const range = document.createRange();
@@ -162,6 +177,8 @@ export function createOpening(
 
   let time = 0;
   let invited = false;
+  let cued = 0;
+  const cues = CUES[night ? "night" : "day"];
   let sneezed = false;
   let flock: FlockBird[] = [];
   let sneeze: { x: number; y: number; speedX: number; speedY: number; age: number }[] = [];
@@ -281,6 +298,7 @@ export function createOpening(
     step(dt: number) {
       time += dt;
       life.opening = time;
+      for (; cued < cues.length && time >= cues[cued][0]; cued++) onCue(cues[cued][1]);
       if (time > BIRDS_LAND - 2.7 && !flock.length) flock = gather(box, large, view);
       placeName(span(time, BIRDS_LAND, BIRDS_LAND + 1.35), ease(span(time, 7.1, 8.2)));
       if (night) {
