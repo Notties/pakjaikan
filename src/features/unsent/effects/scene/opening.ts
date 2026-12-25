@@ -86,7 +86,7 @@ export function createOpening(stage: Stage, name: HTMLElement, onInvite: () => v
   const style = getComputedStyle(name);
   const box = name.getBoundingClientRect();
   const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-  const large = Math.min(3.6, (width * 0.6) / (box.width - padding));
+  const large = Math.min(3.6, (width * 0.48) / (box.width - padding));
   const home = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 
   const originX = width / 2 - MIDDLE * scale;

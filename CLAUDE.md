@@ -12,6 +12,7 @@ It was called Unsent, then นั่งพักก่อน / Sit a While; the 
 - Light is soft and pale, with no edges and no drawn sun. It follows the clock of the device. From 18:30 to 05:30 the page is dark blue, a street lamp replaces the tree and the cat sleeps. Lines stay dark and clear at night.
 - An opening plays once per load: a cat up close, then birds that become the name. Nobody can write until it is over; the owner asked for that. No skip buttons anywhere; the owner had them removed.
 - Mali is the handwriting, for the letter and what can be pressed. Anuphan is for small print. Small text keeps 4.5:1 contrast.
+- The name is plain Mali, small. The owner saw a hand-lettered signature in the site and went back to this.
 - Holding the button is the one grand moment: flowers open all along the ground and petals rise past the words. The owner picked this over birds and wind. The page is sparse again afterwards.
 - Motion is slow and never pops up. It stops with reduced motion, and only the opening keeps anyone from writing.
 - A small pencil stands in for the caret and writes along. The browser's own caret stays with reduced motion.
