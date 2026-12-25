@@ -949,13 +949,20 @@
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
-  /* On the same water colour as the button. */
   .saying {
-    margin-top: 1.75rem;
-    padding: 1.5rem 1rem 1.25rem;
-    border-radius: 2.5rem 3.25rem 2.75rem 3rem / 3rem 2.5rem 3.25rem 2.75rem;
-    background: linear-gradient(100deg, var(--color-picked), var(--color-picked-too));
+    position: relative;
+    isolation: isolate;
+    margin-top: 1.5rem;
+    padding: 1.75rem 1rem 1.5rem;
     text-align: center;
+  }
+  /* Shaded with coloured pencils once its script runs. */
+  .saying canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
   }
   .saying blockquote {
     font-family: var(--font-hand);

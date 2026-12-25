@@ -41,7 +41,7 @@ export interface Dictionary {
     about: string;
     privacy: string;
   };
-  /** Why the site was made, in the words of the one who made it. */
+  /** What the site is for, and a line from the one who made it. */
   about: { heading: string; body: string[]; quote: string; by: string };
   privacy: {
     heading: string;

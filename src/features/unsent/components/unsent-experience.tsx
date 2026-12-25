@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AboutText, PrivacyText } from "@/components/about-text";
+import { PrivacyText } from "@/components/about-text";
 import { SiteHeader } from "@/components/site-header";
 import type { Lang } from "@/i18n";
 import type { Dictionary } from "@/i18n/dictionary";
 import { soundWithFirstTouch } from "../effects/sound/sound";
 import { useUnsent } from "../model/unsent.store";
+import { About } from "./about";
 import { Closing } from "./closing";
 import { Doorstep } from "./doorstep";
 import { Letter } from "./letter";
@@ -99,7 +100,7 @@ export function UnsentExperience({ lang, dict }: Props) {
           onClosed={() => setReads(null)}
         >
           {reads === "about" ? (
-            <AboutText text={dict.about} />
+            <About text={dict.about} />
           ) : (
             <PrivacyText text={dict.privacy} />
           )}

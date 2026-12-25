@@ -61,12 +61,13 @@ export const en: Dictionary = {
     privacy: "Privacy",
   },
   about: {
-    heading: "Why this place is here",
+    heading: "What this site is for",
     body: [
-      "Some things want to be said, and there is nobody to say them to. Others don't need an answer. They're just a lot to carry alone.",
-      "So here is a quiet place to sit. Write anything. It doesn't have to be good, and you don't have to send it. Then let it go.",
+      "Rest a While is a place to write what's on your mind, especially the things you don't know who to tell.",
+      "When you're done, let it go and the words disappear. This site doesn't send them to anyone or keep them.",
+      "I made it because I wanted a quiet place to stop and rest for a while.",
     ],
-    quote: "Some days you needn't be strong.\nSitting down is enough.",
+    quote: "You don't have to be strong today.\nSitting down is enough.",
     by: "The maker of Rest a While",
   },
   privacy: {

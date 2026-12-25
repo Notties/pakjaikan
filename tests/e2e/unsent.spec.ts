@@ -321,8 +321,14 @@ test("about says why the site was made, over the letter", async ({ page }) => {
   await dots(page).click();
   await box(page).getByRole("button", { name: "About" }).click();
   await expect(box(page)).toBeHidden();
-  await expect(popup(page)).toHaveAccessibleName("Why this place is here");
+  await expect(popup(page)).toHaveAccessibleName("What this site is for");
   await expect(popup(page).getByRole("blockquote")).toBeVisible();
+  // The line stands on pencil shading.
+  const shaded = await popup(page).locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    return data.filter((value, i) => i % 4 === 3 && value > 40).length / (data.length / 4);
+  });
+  expect(shaded).toBeGreaterThan(0.3);
   await button(page, "Back to your letter").click();
   await expect(popup(page)).toHaveCount(0);
   await expect(dots(page)).toBeFocused();
