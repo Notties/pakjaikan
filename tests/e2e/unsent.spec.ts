@@ -546,6 +546,22 @@ test("letters, spaces, new lines and rubbing out are each heard once", async ({ 
   }
 });
 
+test("the pencil is heard even where workers are not allowed", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error("Not allowed");
+      }
+    } as unknown as typeof Worker;
+  });
+  const counts = await listen(page);
+  await arrive(page);
+  await expect(async () => {
+    await letter(page).press("a");
+    expect((await counts()).strokes).toBeGreaterThan(0);
+  }).toPass({ timeout: 20_000 });
+});
+
 test("a first press on the dots starts the sound, and offers to turn it off", async ({ page }) => {
   await listen(page);
   await arrive(page);

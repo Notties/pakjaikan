@@ -70,9 +70,7 @@ function draw(strokes: readonly Stroke[]) {
     most = Math.max(most, sum);
   }
   const level = LOUD / Math.sqrt(most / over || 1);
-  const buffer = new AudioBuffer({ length: data.length, sampleRate: RATE });
-  buffer.copyToChannel(data.map((value) => value * level), 0);
-  return buffer;
+  return data.map((value) => value * level);
 }
 
 /** Strokes one after another, with the pencil in the air for `rest` seconds between. */
@@ -119,20 +117,15 @@ const MARKS: Record<Mark, readonly [count: number, strokes: () => Stroke[]]> = {
   erase: [6, rub],
 };
 
-export type Lead = Record<Mark, AudioBuffer[]>;
+const many = ([count, strokes]: (typeof MARKS)[Mark]) =>
+  Array.from({ length: count }, () => draw(strokes()));
 
-export async function makeLead() {
-  const lead: Lead = { letter: [], space: [], line: [], erase: [] };
-  for (const mark of Object.keys(MARKS) as Mark[]) {
-    const [count, strokes] = MARKS[mark];
-    while (lead[mark].length < count) {
-      lead[mark].push(draw(strokes()));
-      // The page can move in between.
-      await new Promise((resolve) => setTimeout(resolve));
-    }
-  }
-  return lead;
-}
+export const makeLead = (): Record<Mark, Float32Array<ArrayBuffer>[]> => ({
+  letter: many(MARKS.letter),
+  space: many(MARKS.space),
+  line: many(MARKS.line),
+  erase: many(MARKS.erase),
+});
 
 /** Picks one at random, but none of those heard last. */
 export function neverTheSame() {

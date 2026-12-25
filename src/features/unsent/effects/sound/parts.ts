@@ -1,13 +1,11 @@
-import { between, clamp } from "../math";
-import { makeLead } from "./lead";
+import { clamp } from "../math";
 import { RATE } from "./rate";
+import type { Samples } from "./samples";
 
 /**
  * Everything that sounds is made here from tones and noise, so nothing is
- * downloaded. It is made in small steps, between which the page can move.
+ * downloaded.
  */
-const STEP = 12_000;
-
 export const hertz = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12);
 
 const newBuffer = (channels: number, seconds: number) =>
@@ -17,78 +15,33 @@ const newBuffer = (channels: number, seconds: number) =>
     sampleRate: RATE,
   });
 
-/** Runs `each` for every sample, and lets the page breathe now and then. */
-async function slowly(length: number, each: (i: number) => void) {
-  for (let from = 0; from < length; from += STEP) {
-    const to = Math.min(length, from + STEP);
-    for (let i = from; i < to; i++) each(i);
-    await new Promise((resolve) => setTimeout(resolve));
-  }
-}
-
-/** The echo of a soft room. Its tail loses brightness as it fades. */
-async function makeRoom() {
-  const buffer = newBuffer(2, 3);
-  const early = RATE * 0.022;
-  for (const channel of [0, 1]) {
-    const data = buffer.getChannelData(channel);
-    let low = 0;
-    let lower = 0;
-    await slowly(data.length, (i) => {
-      const at = i / data.length;
-      const open = 0.34 * (1 - at) ** 2 + 0.035;
-      low += open * (Math.random() * 2 - 1 - low);
-      lower += open * (low - lower);
-      data[i] = lower * Math.exp(-5.6 * at) * clamp((i - early) / (RATE * 0.05));
-    });
-  }
+function toBuffer(...channels: Float32Array<ArrayBuffer>[]) {
+  const buffer = new AudioBuffer({
+    numberOfChannels: channels.length,
+    length: channels[0].length,
+    sampleRate: RATE,
+  });
+  channels.forEach((data, i) => buffer.copyToChannel(data, i));
   return buffer;
 }
 
-/** Noise for the wind, stronger low down. Its end runs into its beginning. */
-async function makeNoise() {
-  const buffer = newBuffer(2, 11);
-  const blend = Math.ceil(RATE * 0.7);
-  for (const channel of [0, 1]) {
-    const data = buffer.getChannelData(channel);
-    const end = new Float32Array(blend);
-    let a = 0;
-    let b = 0;
-    let c = 0;
-    await slowly(data.length + blend, (i) => {
-      const white = Math.random() * 2 - 1;
-      a = 0.997 * a + white * 0.029;
-      b = 0.963 * b + white * 0.075;
-      c = 0.57 * c + white * 0.15;
-      const value = (a + b + c + white * 0.05) * 0.9;
-      if (i < data.length) data[i] = value;
-      else end[i - data.length] = value;
-    });
-    for (let i = 0; i < blend; i++)
-      data[i] = data[i] * Math.sqrt(i / blend) + end[i] * Math.sqrt(1 - i / blend);
-  }
-  return buffer;
+/** Away from the page, which has a drawing to move. */
+function askWorker() {
+  return new Promise<Samples>((resolve, reject) => {
+    const worker = new Worker(new URL("./samples.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<Samples>) => {
+      resolve(data);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      reject(new Error("The sound worker did not start"));
+      worker.terminate();
+    };
+  });
 }
 
-/** One cricket far off: small bursts of a high tone, then a rest. */
-function makeCricket(tone: number) {
-  const buffer = newBuffer(1, 9.3);
-  const data = buffer.getChannelData(0);
-  const length = Math.floor(RATE * 0.032);
-  for (let start = 0.2; start < 8.6; start += between(0.62, 0.74)) {
-    if (Math.random() < 0.13) continue;
-    const loud = between(0.6, 1);
-    for (let pulse = 0; pulse < 3; pulse++) {
-      const from = Math.floor((start + pulse * 0.046) * RATE);
-      for (let i = 0; i < length; i++)
-        data[from + i] +=
-          loud *
-          Math.sin((2 * Math.PI * tone * i) / RATE) *
-          Math.sin((Math.PI * i) / length) ** 2;
-    }
-  }
-  return buffer;
-}
+/** Where a worker is not allowed, the page makes them and waits for a moment. */
+const getSamples = () => askWorker().catch(async () => (await import("./samples")).makeSamples());
 
 /* --- Notes ----------------------------------------------------------------- */
 
@@ -192,15 +145,24 @@ async function makeInstrument(from: number, to: number, how: (pitch: number) => 
 }
 
 async function makeParts() {
-  const noise = await makeNoise();
-  const room = await makeRoom();
+  const [{ lead, noise, room, crickets }, pianoNotes, musicBoxNotes] = await Promise.all([
+    getSamples(),
+    makeInstrument(30, 78, piano),
+    makeInstrument(58, 94, musicBox),
+  ]);
+  const each = (marks: Float32Array<ArrayBuffer>[]) => marks.map((mark) => toBuffer(mark));
   return {
-    noise,
-    room,
-    lead: await makeLead(),
-    crickets: [makeCricket(3900), makeCricket(4350)] as const,
-    piano: await makeInstrument(30, 78, piano),
-    musicBox: await makeInstrument(58, 94, musicBox),
+    noise: toBuffer(...noise),
+    room: toBuffer(...room),
+    crickets: each(crickets),
+    lead: {
+      letter: each(lead.letter),
+      space: each(lead.space),
+      line: each(lead.line),
+      erase: each(lead.erase),
+    },
+    piano: pianoNotes,
+    musicBox: musicBoxNotes,
   };
 }
 

@@ -79,7 +79,8 @@ thin line stands there instead. With reduced motion, or without a canvas, the br
 `effects/sound` has wind, birds by day, crickets by night, and soft chords far behind them. It also answers:
 soft lead draws each letter, a hand slides over the paper for spaces and new lines, a rubber takes letters away, notes
 climb while the button is held, and wings pass as the words leave. `lead` makes many of each stroke and never repeats one
-heard lately. It is told only that something was written, not what. `parts` makes everything else. All of it comes from
+heard lately. It is told only that something was written, not what. `samples` makes wind, echo and crickets too, all in a worker so the
+drawing never waits, and `parts` adds the notes. All of it comes from
 tones and noise, so nothing is downloaded, and `soundscape` plays it. Sound is on by default, but most
 browsers keep a page silent until someone touches it, so it fades in with the first touch or key. A choice above the three dots turns it off, and
 nothing remembers that: the next visit starts with sound again.
